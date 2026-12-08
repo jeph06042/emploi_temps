@@ -19,6 +19,31 @@ return [
         'password_min_length' => 10,
     ],
 
+    // Envoi des notifications hors application (module 7, suite). Les secrets vont dans app/config/local.php.
+    'notifications' => [
+        'url_application' => getenv('APP_URL') ?: 'http://localhost/emploi_temps/public',   // utilisée dans les liens des messages
+        'indicatif'       => '237',
+        // Canaux par événement (EMAIL, WHATSAPP). Un canal n'est utilisé que si son bloc ci-dessous est « actif ».
+        'canaux' => [
+            'demande_dispo' => ['EMAIL', 'WHATSAPP'],   // responsable -> enseignants
+            'reponse_dispo' => ['EMAIL', 'WHATSAPP'],   // enseignant -> responsable
+            'publication'   => ['EMAIL', 'WHATSAPP'],   // étudiants et enseignants intervenants
+            'journal'       => ['EMAIL'],               // administrateur (résumé des nouvelles lignes du journal)
+        ],
+        'journal_max_lignes'      => 50,
+        'journal_exclure_actions' => [],                // ex. ['LOGIN'] pour ne pas être prévenu des connexions
+        'max_tentatives'          => 3,
+        'duree_max_s'             => 50,
+        'pause_whatsapp_s'        => 4,
+        'mail' => [
+            'actif' => false, 'host' => 'smtp.gmail.com', 'port' => 587, 'secure' => 'tls',
+            'user' => '', 'password' => '', 'from_email' => '', 'from_nom' => 'EDT Universitaire',
+        ],
+        'whatsapp' => [
+            'actif' => false, 'url' => 'http://localhost:3000', 'cle_api' => '', 'session' => 'default',
+        ],
+    ],
+
     // En-tête institutionnel, repris sur les emplois du temps imprimés (modules suivants)
     'institution' => [
         'pays'        => 'République du Cameroun',

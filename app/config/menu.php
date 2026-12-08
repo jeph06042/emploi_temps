@@ -46,6 +46,7 @@ return [
         ['Mon emploi du temps',    'fa-calendar-week',     'enseignant/emploi', true, 5],
         ['Mes cours',              'fa-book-open-reader',  'enseignant/cours', true, 5],
         ['Mes disponibilités',     'fa-user-clock',        'enseignant/disponibilites', true, 5],
+        ['Demandes de disponibilité', 'fa-envelope-open-text', 'enseignant/demandes', true, 7],
         ['Signaler un conflit',    'fa-triangle-exclamation','enseignant/signalements', true, 5],
     ],
     'etudiant' => [

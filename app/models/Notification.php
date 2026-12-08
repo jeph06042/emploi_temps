@@ -8,7 +8,14 @@ use App\Config\Database;
 /** Notifications individuelles (table notification). Toute lecture ou mise à jour est bornée à l'utilisateur connecté. */
 final class Notification
 {
-    public const TYPES = ['PUBLICATION' => 'Publication', 'MODIFICATION' => 'Modification', 'INFO' => 'Information'];
+    public const TYPES = [
+        'PUBLICATION'   => 'Publication',
+        'MODIFICATION'  => 'Modification',
+        'INFO'          => 'Information',
+        'DEMANDE_DISPO' => 'Demande de disponibilité',
+        'REPONSE_DISPO' => 'Réponse d\'un enseignant',
+        'JOURNAL'       => 'Journal d\'activité',
+    ];
     public const ETATS = ['non_lues' => 'Non lues', 'lues' => 'Lues'];
 
     private static function filtres(int $idUtilisateur, array $f): array

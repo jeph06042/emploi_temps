@@ -30,13 +30,18 @@
 
             <label class="text-sm font-medium">
                 Date limite de réponse
-                <input
-                    type="date"
-                    name="date_limite"
-                    min="<?= e(date('Y-m-d')) ?>"
-                    required
-                    class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5"
-                >
+                <input type="date" name="date_limite" min="<?= e(date('Y-m-d')) ?>" required
+                    class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5">
+            </label>
+
+            <label class="text-sm font-medium">
+                Début de la période concernée
+                <input type="date" name="periode_debut" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5">
+            </label>
+
+            <label class="text-sm font-medium">
+                Fin de la période concernée
+                <input type="date" name="periode_fin" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5">
             </label>
         </div>
 
@@ -52,22 +57,10 @@
             ></textarea>
         </label>
 
-        <div>
-            <p class="mb-2 text-sm font-semibold text-slate-700">Canal de notification</p>
-            <div class="flex flex-wrap gap-5">
-                <label class="flex items-center gap-2 text-sm">
-                    <input type="radio" name="canal" value="EMAIL" checked>
-                    E-mail
-                </label>
-                <label class="flex items-center gap-2 text-sm">
-                    <input type="radio" name="canal" value="SMS">
-                    SMS
-                </label>
-            </div>
-            <p class="mt-1 text-xs text-slate-500">
-                L'envoi SMS nécessite la configuration d'un fournisseur dans app/config/local.php.
-            </p>
-        </div>
+        <p class="rounded-lg bg-navy-50 p-3 text-sm text-navy-800">
+            <i class="fa-solid fa-paper-plane mr-1" aria-hidden="true"></i>
+            Chaque enseignant reçoit la demande dans sa cloche, par e-mail et par WhatsApp.
+        </p>
 
         <div>
             <div class="mb-2 flex items-center justify-between gap-3">
@@ -114,6 +107,44 @@
             Envoyer la demande
         </button>
     </form>
+</section>
+
+<section class="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b p-5">
+        <h3 class="font-bold text-navy-900">Suivi des demandes</h3>
+        <p class="mt-1 text-sm text-slate-500">Vous êtes notifié (cloche, e-mail, WhatsApp) à chaque réponse d'un enseignant.</p>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                    <th class="p-3">Objet</th>
+                    <th class="p-3">Période</th>
+                    <th class="p-3">Limite</th>
+                    <th class="p-3">Réponses</th>
+                    <th class="p-3">Sans réponse</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                <?php foreach ($suivi as $s): ?>
+                    <tr>
+                        <td class="p-3 font-medium"><?= e($s['titre']) ?></td>
+                        <td class="p-3"><?= e(date('d/m/Y', strtotime($s['periode_debut']))) ?> – <?= e(date('d/m/Y', strtotime($s['periode_fin']))) ?></td>
+                        <td class="p-3"><?= e(date('d/m/Y', strtotime($s['date_limite']))) ?></td>
+                        <td class="p-3">
+                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold <?= (int) $s['nb_reponses'] === (int) $s['nb_destinataires'] ? 'bg-emerald-100 text-emerald-700' : 'bg-gold-100 text-gold-700' ?>">
+                                <?= (int) $s['nb_reponses'] ?> / <?= (int) $s['nb_destinataires'] ?>
+                            </span>
+                        </td>
+                        <td class="p-3 text-slate-600"><?= e($s['en_attente'] ?? '—') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$suivi): ?>
+                    <tr><td colspan="5" class="p-6 text-center text-slate-500">Aucune demande lancée pour le moment.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </section>
 
 <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">

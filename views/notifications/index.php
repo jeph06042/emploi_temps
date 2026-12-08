@@ -8,6 +8,9 @@ $styles = [
     'PUBLICATION'  => ['fa-calendar-check', 'bg-emerald-50 text-emerald-700'],
     'MODIFICATION' => ['fa-pen-to-square', 'bg-gold-100 text-gold-700'],
     'INFO'         => ['fa-circle-info', 'bg-navy-50 text-navy-700'],
+    'DEMANDE_DISPO' => ['fa-user-clock', 'bg-gold-100 text-gold-700'],
+    'REPONSE_DISPO' => ['fa-envelope-open-text', 'bg-emerald-50 text-emerald-700'],
+    'JOURNAL'       => ['fa-clipboard-list', 'bg-slate-100 text-slate-700'],
 ];
 $pages = (int) ceil($total / max(1, $perPage));
 $onglet = static function (string $etat, string $libelle, bool $actif) use ($base): string {

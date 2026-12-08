@@ -173,6 +173,7 @@ final class Emploi
             $notif->execute([$id, $remplace ? 'MODIFICATION' : 'PUBLICATION', $titre, $texte, $e['id_formation'], $e['id_filiere'], $e['numero']]);
 
             $intervenants = Notification::notifierIntervenants($e, $remplace);
+            Envoi::publication($e, $id, $remplace); // e-mail + WhatsApp des étudiants et des intervenants (file d'envoi)
 
             return ['notifies' => $notif->rowCount(), 'intervenants' => $intervenants, 'remplace' => $remplace];
         }));
