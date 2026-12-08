@@ -1,0 +1,21 @@
+/* Compléments à Tailwind : accessibilité, dialogues, impression des emplois du temps */
+html { scroll-behavior: smooth; }
+:focus-visible { outline: 2px solid #e5b52b; outline-offset: 2px; }
+dialog::backdrop { background: rgba(15, 29, 58, .55); backdrop-filter: blur(2px); }
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #3a5c9c; border-radius: 9999px; }
+
+/* Grille hebdomadaire (utilisée par les modules de programmation et de consultation) */
+.edt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .72rem; }
+.edt-table th, .edt-table td { border: 1px solid #0f1d3a; padding: .4rem .5rem; text-align: center; vertical-align: middle; }
+.edt-table thead th { background: #e8ecf4; font-weight: 700; }
+.edt-table .edt-pause { background: #cfd4dc; font-weight: 600; letter-spacing: .08em; }
+.edt-table .edt-heure { font-weight: 700; width: 7rem; }
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+  main { padding: 0 !important; }
+  .edt-table { font-size: 9pt; }
+}

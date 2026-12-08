@@ -1,0 +1,37 @@
+
+# Dépendances Node.js
+node_modules/
+
+# Dépendances PHP Composer
+vendor/
+
+# Variables et configurations sensibles
+.env
+.env.*
+!.env.example
+
+# Journaux
+logs/*
+storage/logs/*
+*.log
+
+# Fichiers temporaires
+*.tmp
+*.bak
+*.cache
+
+# Fichiers système
+Thumbs.db
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Fichiers générés
+storage/cache/
+storage/sessions/
+
+# Fichiers téléversés
+storage/uploads/*
+!storage/uploads/.gitkeep

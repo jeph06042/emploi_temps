@@ -1,0 +1,10 @@
+<section class="mb-5 rounded-2xl bg-navy-800 p-5 text-white sm:p-7">
+  <p class="text-xs font-bold uppercase tracking-wider text-gold-300">Espace étudiant</p><h2 class="mt-1 text-2xl font-bold">Mon emploi du temps</h2>
+  <p class="mt-2 text-sm text-navy-100"><?= e($profil['libelle_formation']) ?> · <?= e($profil['libelle_filiere']) ?> · S<?= (int)$profil['numero_semestre'] ?></p>
+  <?php if ($emploi): ?><p class="mt-2 text-xs text-navy-200">Période : <?= e(date('d/m/Y', strtotime($emploi['date_debut']))) ?> au <?= e(date('d/m/Y', strtotime($emploi['date_fin']))) ?> · <?= e($emploi['libelle_annee']) ?></p><?php endif; ?>
+</section>
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+<?php if (!$emploi): ?><p class="p-8 text-center text-sm text-slate-500">Aucun emploi du temps n'est actuellement publié pour votre filière et votre semestre.</p>
+<?php elseif (!$seances): ?><p class="p-8 text-center text-sm text-slate-500">L'emploi du temps publié ne contient aucune séance.</p>
+<?php else: ?><div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-4">Date</th><th class="p-4">Horaire</th><th class="p-4">Code</th><th class="p-4">Cours</th><th class="p-4">Type</th><th class="p-4">Salle</th><th class="p-4">Enseignant(s)</th></tr></thead><tbody>
+<?php foreach ($seances as $s): ?><tr class="border-t border-slate-100 hover:bg-slate-50"><td class="whitespace-nowrap p-4 font-semibold"><?= e(date('d/m/Y', strtotime($s['date_seance']))) ?></td><td class="whitespace-nowrap p-4"><?= e(substr($s['heure_debut'],0,5)) ?>–<?= e(substr($s['heure_fin'],0,5)) ?></td><td class="p-4 font-bold text-navy-800"><?= e($s['code_cours']) ?></td><td class="p-4"><?= e($s['libelle_cours']) ?></td><td class="p-4"><span class="rounded bg-slate-100 px-2 py-1 text-xs font-semibold"><?= e($s['type_seance']) ?></span></td><td class="p-4"><?= e($s['libelle_salle']) ?></td><td class="p-4"><?= e($s['enseignants'] ?: '—') ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>

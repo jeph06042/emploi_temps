@@ -1,0 +1,70 @@
+from h import *
+import h
+a = Client()
+a.login('admin', 'Demo@2026!')
+st, b = a.post('/compte/mot-de-passe', {'actuel':'Demo@2026!','nouveau':'AdminSecure2026','confirmation':'AdminSecure2026'})
+check('admin: changement de mot de passe puis accès', st == 200 and 'Vue d' in b, (st, flash(b)))
+
+print('-- pages en lecture')
+pages = ['utilisateurs','enseignants','etudiants','departements','filieres','niveaux','formations','annees','semestres','creneaux','salles','cours','seances','journal']
+for p in pages:
+    s1,_ = a.get(f'/admin/{p}')
+    s2 = 200 if p in ('seances','journal') else a.get(f'/admin/{p}/nouveau')[0]
+    check(f'GET /admin/{p} (+nouveau)', s1 == 200 and s2 == 200, (s1, s2))
+
+print('-- référentiels')
+st, b = a.post('/admin/niveaux', {'libelle_niveau': 'Niveau 6'})
+check('niveau créé', 'Niveau créé' in ' '.join(flash(b)) and 'Niveau 6' in b, flash(b))
+st, b = a.post('/admin/niveaux', {'libelle_niveau': 'Niveau 6'})
+check('niveau en double refusé (message clair)', 'déjà utilisée' in ' '.join(flash(b)), flash(b))
+st, b = a.post('/admin/niveaux', {'libelle_niveau': '<script>alert(1)</script>'})
+check('XSS : le libellé est échappé dans la liste', '<script>alert(1)</script>' not in b and '&lt;script&gt;' in b)
+st, b = a.post('/admin/niveaux', {'libelle_niveau': ''})
+check('champ obligatoire vide refusé', any('obligatoire' in e for e in errs(b)), errs(b))
+nid = mysql = None
+import subprocess
+def sql(q): return subprocess.run(['mysql','-uroot','-N','--default-character-set=utf8mb4','emploi_temps','-e',q],capture_output=True,text=True).stdout.strip()
+n6 = sql("SELECT id_niveau FROM niveau WHERE libelle_niveau='Niveau 6'")
+st, b = a.post(f'/admin/niveaux/{n6}/supprimer')
+check('niveau supprimé', 'supprimé' in ' '.join(flash(b)) and sql("SELECT COUNT(*) FROM niveau WHERE libelle_niveau='Niveau 6'")=='0', flash(b))
+xs = sql("SELECT id_niveau FROM niveau WHERE libelle_niveau LIKE '<script%'")
+a.post(f'/admin/niveaux/{xs}/supprimer')
+
+st, b = a.post('/admin/filieres', [('libelle_filiere','Cybersécurité'),('id_depart','1'),('niveaux[]','3'),('niveaux[]','4')])
+check('filière + niveaux (pivot) créée', sql("SELECT COUNT(*) FROM contenir c JOIN filiere f USING(id_filiere) WHERE f.libelle_filiere='Cybersécurité'")=='2', flash(b))
+fid = sql("SELECT id_filiere FROM filiere WHERE libelle_filiere='Cybersécurité'")
+st, b = a.post(f'/admin/filieres/{fid}', [('libelle_filiere','Cybersécurité'),('id_depart','1'),('niveaux[]','4')])
+check('filière : retrait d\'un niveau (sync différentielle)', sql(f"SELECT COUNT(*) FROM contenir WHERE id_filiere={fid}")=='1')
+st, b = a.post('/admin/filieres', [('libelle_filiere','X'),('id_depart','999')])
+check('filière : département inexistant refusé', any('pas valide' in e for e in errs(b)), errs(b))
+
+# formation : retirer une filière qui a des étudiants -> FK
+st, b = a.post('/admin/formations/1', [('libelle_formation','Formation initiale'),('cycle','Ingénieur'),('nombre_semestre','10'),('departements[]','1'),('filieres[]','2')])
+check('formation : retirer une filière utilisée par des étudiants refusé', 'encore utilisé' in ' '.join(flash(b)), flash(b))
+check('   … et rien n\'a été modifié (transaction)', sql("SELECT COUNT(*) FROM appartenir WHERE id_formation=1")=='2')
+st, b = a.post('/admin/formations/1', [('libelle_formation','Formation initiale'),('cycle','Ingénieur'),('nombre_semestre','10'),('departements[]','1'),('filieres[]','1'),('filieres[]','2')])
+check('formation : modification sans changement de liens OK', 'modifié' in ' '.join(flash(b)), flash(b))
+
+st, b = a.post('/admin/annees', {'libelle_annee':'2027-2028','date_debut':'2027-10-01','date_fin':'2028-07-31'})
+check('année : format du libellé contrôlé', any('2026/2027' in e for e in errs(b)), errs(b))
+st, b = a.post('/admin/annees', {'libelle_annee':'2027/2028','date_debut':'2028-10-01','date_fin':'2027-07-31'})
+check('année : fin avant début refusée', any('postérieure' in e for e in errs(b)), errs(b))
+st, b = a.post('/admin/annees', {'libelle_annee':'2027/2028','date_debut':'2027-10-01','date_fin':'2028-07-31','est_courante':'1'})
+check('année courante : l\'ancienne ne l\'est plus', sql("SELECT GROUP_CONCAT(libelle_annee) FROM annee_acad WHERE est_courante=1")=='2027/2028', sql("SELECT GROUP_CONCAT(libelle_annee) FROM annee_acad WHERE est_courante=1"))
+st, b = a.post('/admin/semestres', {'id_annee':'1','numero':'7','libelle_semestre':'Semestre 7','date_debut':'2028-01-01','date_fin':'2028-03-01'})
+check('semestre hors de l\'année refusé', any('rester dans' in e for e in errs(b)), errs(b))
+st, b = a.post('/admin/semestres', {'id_annee':'1','numero':'5','libelle_semestre':'Doublon','date_debut':'2026-10-05','date_fin':'2027-02-26'})
+check('semestre : rang déjà existant pour l\'année refusé', 'déjà utilisée' in ' '.join(flash(b)), flash(b))
+st, b = a.post('/admin/creneaux', {'libelle':'Soir','ordre':'3','heure_debut':'18:00','heure_fin':'17:00'})
+check('créneau : fin avant début refusée', any('postérieure' in e for e in errs(b)), errs(b))
+st, b = a.post('/admin/creneaux', {'libelle':'Soir','ordre':'3','heure_debut':'16:30','heure_fin':'18:30'})
+check('créneau créé', sql("SELECT COUNT(*) FROM creneau WHERE libelle='Soir'")=='1', flash(b))
+st, b = a.post('/admin/salles', {'libelle_salle':'Amphi 200','capacite':'0','id_depart':'1'})
+check('salle : capacité 0 refusée', any('entre' in e for e in errs(b)), errs(b))
+st, b = a.post('/admin/salles', {'libelle_salle':'Amphi 200','capacite':'200','id_depart':'1'})
+check('salle créée', sql("SELECT capacite FROM salle WHERE libelle_salle='Amphi 200'")=='200', flash(b))
+st, b = a.post('/admin/departements/1/supprimer')
+check('département utilisé : suppression refusée proprement', 'encore utilisé' in ' '.join(flash(b)) and sql("SELECT COUNT(*) FROM departement")=='1', flash(b))
+st, b = a.get('/admin/inexistant'); check('route inconnue = 404', st == 404)
+st, b = a.get('/admin/niveaux/9999/modifier'); check('id inexistant = 404', st == 404)
+print(f'\nRESULTAT {h.ok} OK / {h.fail} KO')

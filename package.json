@@ -1,0 +1,25 @@
+{
+  "name": "emploi_temps",
+  "version": "1.0.0",
+  "description": "Application PHP 8 / MySQL 8 (PDO), MVC léger, Tailwind CSS, police Montserrat, Font Awesome 6. Avancement : **module 1** (modèle de données) et **module 2** (configuration, authentification, rôles, mise en page).",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tailwindcss -i ./src/input.css -o ./public/assets/css/tailwind.css --watch",
+    "build": "tailwindcss -i ./src/input.css -o ./public/assets/css/tailwind.css --minify"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.0",
+    "@fortawesome/fontawesome-free": "^7.3.1"
+  }
+}
