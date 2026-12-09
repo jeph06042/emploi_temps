@@ -4,13 +4,74 @@ use App\Helpers\Csrf;
 /** @var array $enseignants $suivi $rows */
 $aujourdhui = date('Y-m-d');
 
-// Disponibilités regroupées par enseignant
+// ---------- Filtres de la liste des disponibilités déclarées ----------
+$dateValide = static fn($v): string => (is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false) ? $v : '';
+$filtreDebut = $dateValide($_GET['periode_debut'] ?? '');
+$filtreFin   = $dateValide($_GET['periode_fin'] ?? '');
+if ($filtreDebut !== '' && $filtreFin !== '' && $filtreDebut > $filtreFin) {
+    [$filtreDebut, $filtreFin] = [$filtreFin, $filtreDebut];
+}
+$tri = (($_GET['tri'] ?? '') === 'arrivee') ? 'arrivee' : 'nom';
+$filtrePeriodeActif = $filtreDebut !== '' || $filtreFin !== '';
+
+$rows = array_values($rows);
+$groupesTous = [];                      // tous les enseignants ayant déclaré (bandeau du haut)
+foreach ($rows as $r) {
+    $groupesTous[trim($r['prenom'] . ' ' . $r['nom'])] = true;
+}
+
+// Colonnes disponibles dans les lignes (selon la requête du contrôleur)
+$premiereLigne = $rows[0] ?? [];
+$aPeriode = array_key_exists('periode_debut', $premiereLigne) && array_key_exists('periode_fin', $premiereLigne);
+$cleDate = null;
+foreach (['created_at', 'date_creation', 'date_declaration', 'date_reponse', 'cree_le', 'date_saisie'] as $c) {
+    if (array_key_exists($c, $premiereLigne)) { $cleDate = $c; break; }
+}
+$cleId = null;
+foreach (['id_dispo', 'id_disponibilite', 'id_disp', 'id'] as $c) {
+    if (array_key_exists($c, $premiereLigne)) { $cleId = $c; break; }
+}
+
+// Période : on garde les créneaux dont la période chevauche [début ; fin]
+if ($filtrePeriodeActif && $aPeriode) {
+    $rows = array_values(array_filter($rows, static function (array $r) use ($filtreDebut, $filtreFin): bool {
+        $d = substr((string) ($r['periode_debut'] ?? ''), 0, 10);
+        $f = substr((string) ($r['periode_fin'] ?? ''), 0, 10);
+        if ($d === '' || $f === '') { return false; }
+        return ($filtreFin === '' || $d <= $filtreFin) && ($filtreDebut === '' || $f >= $filtreDebut);
+    }));
+}
+
+// Tri : ordre croissant du nom de l'enseignant (puis ordre d'arrivée), ou ordre d'arrivée seul
+$collator = class_exists('Collator') ? new Collator('fr_FR') : null;
+$cmpTexte = static fn(string $a, string $b): int => $collator
+    ? (int) $collator->compare($a, $b)
+    : strcmp(mb_strtolower($a), mb_strtolower($b));
+$ordreJours = ['lundi' => 1, 'mardi' => 2, 'mercredi' => 3, 'jeudi' => 4, 'vendredi' => 5, 'samedi' => 6, 'dimanche' => 7];
+$arrivee = static function (array $r) use ($cleDate, $cleId): int {
+    if ($cleDate !== null && !empty($r[$cleDate])) { return (int) strtotime((string) $r[$cleDate]); }
+    if ($cleId !== null) { return (int) $r[$cleId]; }
+    return 0;
+};
+foreach ($rows as $i => $r) { $rows[$i]['_ord'] = $i; }   // départage stable
+usort($rows, static function (array $a, array $b) use ($tri, $cmpTexte, $arrivee, $ordreJours): int {
+    $nom = $cmpTexte(trim(($a['nom'] ?? '') . ' ' . ($a['prenom'] ?? '')), trim(($b['nom'] ?? '') . ' ' . ($b['prenom'] ?? '')));
+    $arr = $arrivee($a) <=> $arrivee($b);
+    $jour = ($ordreJours[mb_strtolower((string) ($a['jour'] ?? ''))] ?? 9) <=> ($ordreJours[mb_strtolower((string) ($b['jour'] ?? ''))] ?? 9);
+    $heure = strcmp((string) ($a['heure_debut'] ?? ''), (string) ($b['heure_debut'] ?? ''));
+    $chaine = $tri === 'arrivee' ? [$arr, $nom, $jour, $heure] : [$nom, $arr, $jour, $heure];
+    foreach ($chaine as $c) { if ($c !== 0) { return $c; } }
+    return $a['_ord'] <=> $b['_ord'];
+});
+
+// Disponibilités regroupées par enseignant (après filtre et tri)
 $groupes = [];
 foreach ($rows as $r) {
     $groupes[trim($r['prenom'] . ' ' . $r['nom'])][] = $r;
 }
 $initiales = static fn(string $prenom, string $nom): string =>
     mb_strtoupper(mb_substr(trim($prenom), 0, 1) . mb_substr(trim($nom), 0, 1));
+$fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
 ?>
 <style>
   /* ===== Collecte des disponibilités : styles autonomes (aucune recompilation Tailwind requise) ===== */
@@ -124,6 +185,11 @@ $initiales = static fn(string $prenom, string $nom): string =>
   .dp-filter { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin-bottom: 1.1rem; }
   .dp-filter .dp-field { flex: 1 1 14rem; }
 
+  .dp-filter .dp-field.sm { flex: 1 1 9.5rem; }
+  .dp-resultbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .9rem; font-size: .85rem; color: var(--muted); }
+  .dp-resultbar strong { color: var(--ink); }
+  .dp-resultbar .dp-mini { background: #eef2f9; color: #1f3666; font-weight: 700; }
+  .dp-warn { margin-bottom: .9rem; }
   .dp-reveal { opacity: 0; transform: translateY(14px); animation: dpUp .6s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
   @keyframes dpUp { to { opacity: 1; transform: none; } }
   @keyframes dpFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-18px, 14px); } }
@@ -141,7 +207,7 @@ $initiales = static fn(string $prenom, string $nom): string =>
     </p>
     <div class="mt-4 flex flex-wrap gap-2">
         <span class="dp-chip"><i class="fa-solid fa-paper-plane"></i><?= count($suivi) ?> demande<?= count($suivi) > 1 ? 's' : '' ?> lancée<?= count($suivi) > 1 ? 's' : '' ?></span>
-        <span class="dp-chip"><i class="fa-solid fa-user-check"></i><?= count($groupes) ?> enseignant<?= count($groupes) > 1 ? 's' : '' ?> ayant déclaré</span>
+        <span class="dp-chip"><i class="fa-solid fa-user-check"></i><?= count($groupesTous) ?> enseignant<?= count($groupesTous) > 1 ? 's' : '' ?> ayant déclaré</span>
     </div>
 </section>
 
@@ -293,7 +359,7 @@ $initiales = static fn(string $prenom, string $nom): string =>
         <span class="dp-badge green"><i class="fa-solid fa-calendar-check"></i></span>
         <div>
             <h3 class="dp-title">Disponibilités déclarées par les enseignants</h3>
-            <p class="dp-sub">Liste des créneaux déclarés.</p>
+            <p class="dp-sub">Filtrez par période et par enseignant. Classement par nom croissant, ou par ordre d'arrivée.</p>
         </div>
     </div>
 
@@ -308,9 +374,30 @@ $initiales = static fn(string $prenom, string $nom): string =>
         <div class="dp-sum r"><strong><?= $nbIndispo ?></strong><span>Indisponibles</span></div>
     </div>
 
-    <form method="get" action="<?= e(url('responsable/disponibilites')) ?>" class="dp-filter">
+    <form method="get" action="<?= e(url('responsable/disponibilites')) ?>" class="dp-filter" id="form-filtre">
+        <?php if ($suivi): ?>
         <label class="dp-field">
-            <span class="dp-label">Filtrer par enseignant</span>
+            <span class="dp-label">Période d'une demande</span>
+            <select id="choix-periode" class="dp-input">
+                <option value="">— Choisir une période —</option>
+                <?php foreach ($suivi as $s): ?>
+                    <option value="1" data-debut="<?= e(substr((string) $s['periode_debut'], 0, 10)) ?>" data-fin="<?= e(substr((string) $s['periode_fin'], 0, 10)) ?>">
+                        <?= e($s['titre']) ?> (<?= e($fmtDate($s['periode_debut'])) ?> – <?= e($fmtDate($s['periode_fin'])) ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <?php endif; ?>
+        <label class="dp-field sm">
+            <span class="dp-label">Du</span>
+            <input type="date" name="periode_debut" id="filtre_debut" value="<?= e($filtreDebut) ?>" class="dp-input">
+        </label>
+        <label class="dp-field sm">
+            <span class="dp-label">Au</span>
+            <input type="date" name="periode_fin" id="filtre_fin" value="<?= e($filtreFin) ?>" class="dp-input">
+        </label>
+        <label class="dp-field">
+            <span class="dp-label">Enseignant</span>
             <select name="enseignant" class="dp-input">
                 <option value="">Tous les enseignants</option>
                 <?php foreach ($enseignants as $enseignant): ?>
@@ -320,30 +407,55 @@ $initiales = static fn(string $prenom, string $nom): string =>
                 <?php endforeach; ?>
             </select>
         </label>
+        <label class="dp-field sm">
+            <span class="dp-label">Classer par</span>
+            <select name="tri" class="dp-input">
+                <option value="nom" <?= $tri === 'nom' ? 'selected' : '' ?>>Nom (A → Z)</option>
+                <option value="arrivee" <?= $tri === 'arrivee' ? 'selected' : '' ?>>Ordre d'arrivée</option>
+            </select>
+        </label>
         <button class="dp-btn ghost" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i>Filtrer</button>
         <a href="<?= e(url('responsable/disponibilites')) ?>" class="dp-btn ghost">Réinitialiser</a>
     </form>
 
+    <?php if ($filtrePeriodeActif && !$aPeriode): ?>
+        <p class="dp-note dp-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Le filtre par période n'est pas appliqué : la requête du contrôleur doit renvoyer <b>periode_debut</b> et <b>periode_fin</b> pour chaque créneau.</span></p>
+    <?php endif; ?>
+
+    <p class="dp-resultbar">
+        <span><strong><?= count($rows) ?></strong> créneau<?= count($rows) > 1 ? 'x' : '' ?> · <strong><?= count($groupes) ?></strong> enseignant<?= count($groupes) > 1 ? 's' : '' ?></span>
+        <?php if ($filtrePeriodeActif && $aPeriode): ?>
+            <span class="dp-mini"><i class="fa-regular fa-calendar"></i> <?= $filtreDebut !== '' ? 'du ' . e($fmtDate($filtreDebut)) : '' ?> <?= $filtreFin !== '' ? 'au ' . e($fmtDate($filtreFin)) : '' ?></span>
+        <?php endif; ?>
+        <span class="dp-mini"><?= $tri === 'arrivee' ? "Ordre d'arrivée" : 'Nom croissant' ?></span>
+    </p>
+
     <?php if ($rows): ?>
         <table class="dp-table">
             <thead>
-                <tr><th>Enseignant</th><th>Jour</th><th>Horaire</th><th>Statut</th><th>Commentaire</th></tr>
+                <tr><th>Enseignant</th><?php if ($aPeriode): ?><th>Période</th><?php endif; ?><th>Jour</th><th>Horaire</th><th>Statut</th><th>Commentaire</th><?php if ($cleDate): ?><th>Reçue le</th><?php endif; ?></tr>
             </thead>
             <tbody>
             <?php foreach ($rows as $row): ?>
                 <?php $ok = $row['type_dispo'] === 'DISPONIBLE'; ?>
                 <tr>
                     <td class="main" data-label="Enseignant"><?= e(trim($row['prenom'] . ' ' . $row['nom'])) ?></td>
+                    <?php if ($aPeriode): ?>
+                        <td data-label="Période"><?= !empty($row['periode_debut']) ? e($fmtDate($row['periode_debut'])) . ' – ' . e($fmtDate($row['periode_fin'])) : '—' ?></td>
+                    <?php endif; ?>
                     <td data-label="Jour"><?= e($row['jour']) ?></td>
                     <td data-label="Horaire"><?= e(substr($row['heure_debut'], 0, 5)) ?> – <?= e(substr($row['heure_fin'], 0, 5)) ?></td>
                     <td data-label="Statut"><span class="dp-pill <?= $ok ? 'ok' : 'off' ?>"><?= $ok ? 'Disponible' : 'Indisponible' ?></span></td>
                     <td data-label="Commentaire"><?= !empty($row['commentaire']) ? e($row['commentaire']) : '—' ?></td>
+                    <?php if ($cleDate): ?>
+                        <td data-label="Reçue le"><?= !empty($row[$cleDate]) ? e(date('d/m/Y H:i', strtotime((string) $row[$cleDate]))) : '—' ?></td>
+                    <?php endif; ?>
                 </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
     <?php else: ?>
-        <p class="dp-vide">Aucune disponibilité déclarée pour le moment.</p>
+        <p class="dp-vide"><?= ($filtrePeriodeActif || $selected) ? 'Aucune disponibilité ne correspond à ces filtres.' : 'Aucune disponibilité déclarée pour le moment.' ?></p>
     <?php endif; ?>
 </section>
 
@@ -410,5 +522,25 @@ $initiales = static fn(string $prenom, string $nom): string =>
     }
 
     maj();
+})();
+</script>
+
+<script>
+(function () {
+    var choix = document.getElementById('choix-periode');
+    var du = document.getElementById('filtre_debut');
+    var au = document.getElementById('filtre_fin');
+    if (!du || !au) return;
+    if (choix) {
+        choix.addEventListener('change', function () {
+            var o = choix.options[choix.selectedIndex];
+            if (!o || !o.getAttribute('data-debut')) return;
+            du.value = o.getAttribute('data-debut');
+            au.value = o.getAttribute('data-fin');
+        });
+    }
+    function liberer() { if (choix) choix.selectedIndex = 0; }
+    du.addEventListener('change', liberer);
+    au.addEventListener('change', liberer);
 })();
 </script>
