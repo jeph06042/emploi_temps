@@ -16,7 +16,7 @@ $base = 'enseignant/demandes/' . (int) $demande['id_demande'];
 <section class="ui-card ui-formwrap" data-reveal>
   <div class="ui-head">
     <span class="ui-badge green"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
-    <div><h3 class="ui-title">Ajouter un créneau</h3><p class="ui-sub">Indiquez quand vous êtes disponible ou non.</p></div>
+    <div><h3 class="ui-title">Ajouter un créneau</h3></div>
   </div>
   <form method="post" action="<?= e(url("$base/disponibilites")) ?>" data-loading class="ui-form">
     <?= Csrf::field() ?>
@@ -86,6 +86,5 @@ $base = 'enseignant/demandes/' . (int) $demande['id_demande'];
   <form method="post" action="<?= e(url("$base/repondre")) ?>" data-loading>
     <?= Csrf::field() ?>
     <button class="ui-btn gold" type="submit" style="padding:.9rem 1.6rem"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Envoyer ma réponse au responsable</button>
-    <p class="ui-hint">Le responsable sera prévenu par la cloche, par e-mail et par WhatsApp.</p>
   </form>
 <?php endif; ?>

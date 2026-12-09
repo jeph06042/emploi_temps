@@ -18,7 +18,6 @@ $msg = fn ($k) => isset($errors[$k]) ? (is_array($errors[$k]) ? implode(' ', $er
         <span class="ui-badge gold"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i></span>
         <div>
             <h2 class="ui-title" style="font-size:1.25rem"><?= e($title) ?></h2>
-            <p class="ui-sub"><?= e($intro) ?></p>
         </div>
     </div>
 

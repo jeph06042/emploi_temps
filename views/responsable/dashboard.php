@@ -11,6 +11,8 @@ $salles     = $n('salles');
 $cours      = $n('cours');
 $total      = $brouillons + $publies + $archives;
 $fmt        = static fn(int $v): string => number_format($v, 0, ',', ' ');
+$carte = static fn(string $libelle, $valeur, string $ton = ''): string =>
+    '<div class="ui-stat' . ($ton !== '' ? ' ' . $ton : '') . '"><span class="ui-stat-body"><span class="ui-stat-label">' . e($libelle) . '</span><span class="ui-stat-value" data-count="' . (int) $valeur . '">' . number_format((int) $valeur, 0, ',', ' ') . '</span></span></div>';
 $pct        = static fn(int $v): int => $total > 0 ? (int) round($v * 100 / $total) : 0;
 
 $json = json_encode([
@@ -25,7 +27,6 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
 <section class="ui-hero ui-reveal" style="--i:0">
   <p class="ui-hero-kicker">Responsable pédagogique</p>
   <h2>Planification académique</h2>
-  <p class="ui-hero-text">Créez, programmez, vérifiez et publiez les emplois du temps.</p>
   <div class="ui-chips">
     <span class="ui-chip"><i class="fa-solid fa-pen-ruler"></i><?= $fmt($brouillons) ?> brouillon<?= $brouillons > 1 ? 's' : '' ?> en cours</span>
     <span class="ui-chip"><i class="fa-solid fa-calendar-check"></i><?= $fmt($publies) ?> publié<?= $publies > 1 ? 's' : '' ?></span>
@@ -33,12 +34,12 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
 </section>
 
 <div class="ui-stats ui-reveal grid gap-4 sm:grid-cols-2 xl:grid-cols-3" style="--i:1">
-  <?= stat_card('fa-pen-ruler', 'Brouillons en cours', $stats['brouillons'], 'gold') ?>
-  <?= stat_card('fa-calendar-check', 'Emplois publiés', $stats['publies'], 'green') ?>
-  <?= stat_card('fa-box-archive', 'Emplois archivés', $stats['archives']) ?>
-  <?= stat_card('fa-chalkboard-user', 'Enseignants', $stats['enseignants']) ?>
-  <?= stat_card('fa-door-open', 'Salles', $stats['salles']) ?>
-  <?= stat_card('fa-book-open', 'Cours', $stats['cours']) ?>
+  <?= $carte('Brouillons en cours', $stats['brouillons'], 'gold') ?>
+  <?= $carte('Emplois publiés', $stats['publies'], 'green') ?>
+  <?= $carte('Emplois archivés', $stats['archives']) ?>
+  <?= $carte('Enseignants', $stats['enseignants']) ?>
+  <?= $carte('Salles', $stats['salles']) ?>
+  <?= $carte('Cours', $stats['cours']) ?>
 </div>
 
 <div class="ui-actions-grid ui-reveal" style="--i:2">
@@ -64,10 +65,9 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
 <div class="ui-charts two">
   <article class="ui-card lift ui-reveal" style="--i:4">
     <div class="ui-head">
-      <span class="ui-badge gold"><i class="fa-solid fa-calendar-check"></i></span>
       <div>
         <h4 class="ui-title">Emplois du temps par état</h4>
-        <p class="ui-sub">Brouillons, publiés et archivés</p>
+        
       </div>
     </div>
     <?php if ($total > 0): ?>
@@ -87,10 +87,9 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
 
   <article class="ui-card lift ui-reveal" style="--i:5">
     <div class="ui-head">
-      <span class="ui-badge"><i class="fa-solid fa-chart-column"></i></span>
       <div>
         <h4 class="ui-title">Ressources disponibles</h4>
-        <p class="ui-sub">Enseignants, salles et cours</p>
+        
       </div>
     </div>
     <div class="ui-canvas">

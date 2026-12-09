@@ -2,7 +2,6 @@
 <section class="ui-hero" data-reveal>
   <p class="ui-hero-kicker">Enseignant</p>
   <h2>Demandes de disponibilité</h2>
-  <p class="ui-hero-text">Le responsable pédagogique vous demande de déclarer vos créneaux. Ouvrez une demande pour répondre.</p>
 </section>
 
 <section class="ui-card flush" data-reveal>

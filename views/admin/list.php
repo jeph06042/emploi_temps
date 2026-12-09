@@ -52,11 +52,7 @@ $debut = $total > 0 ? ($page - 1) * $perPage + 1 : 0;
 $fin   = min($total, $page * $perPage);
 $pages = (int) ceil($total / max(1, $perPage));
 ?>
-<section class="ui-bar" style="align-items:flex-start;justify-content:space-between" data-reveal>
-  <div style="max-width:42rem">
-    <p class="ui-sub" style="margin:0;font-size:.95rem"><?= e($subtitle ?? '') ?></p>
-    <?php if ($note): ?><p class="ui-hint" style="display:flex;gap:.5rem"><i class="fa-solid fa-circle-info" style="margin-top:.15rem;color:#5a7bb8" aria-hidden="true"></i><?= e($note) ?></p><?php endif; ?>
-  </div>
+<section class="ui-bar" style="align-items:flex-start;justify-content:flex-end" data-reveal>
   <?php if (!empty($createUrl)): ?>
     <a href="<?= e($createUrl) ?>" class="ui-btn gold"><i class="fa-solid fa-plus" aria-hidden="true"></i><?= e($createLabel) ?></a>
   <?php endif; ?>

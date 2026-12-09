@@ -2,7 +2,6 @@
 <section class="ui-hero" data-reveal>
   <p class="ui-hero-kicker">Espace enseignant</p>
   <h2>Mes cours</h2>
-  <p class="ui-hero-text">Catalogue des enseignements dont vous êtes titulaire, selon les affectations enregistrées.</p>
 </section>
 
 <?php if (!$cours): ?>

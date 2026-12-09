@@ -53,10 +53,6 @@ $slot = function (array $s, bool $avecHoraire = false) use ($heure): string {
 <section class="ui-hero no-print" data-reveal>
   <p class="ui-hero-kicker">Espace enseignant · Planning personnel</p>
   <h2>Mon emploi du temps</h2>
-  <p class="ui-hero-text">
-    Vos séances telles qu'elles figurent dans les emplois du temps publiés, classées par filière et par niveau.
-    Les brouillons ne sont pas visibles.
-  </p>
   <?php if ($groupes): ?>
     <div class="ui-chips">
       <span class="ui-chip"><i class="fa-solid fa-sitemap" aria-hidden="true"></i><?= count($groupes) ?> filière<?= count($groupes) > 1 ? 's' : '' ?> / niveau<?= count($groupes) > 1 ? 'x' : '' ?></span>

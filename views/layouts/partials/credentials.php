@@ -3,7 +3,7 @@
 $creds = $_SESSION['_credentials'] ?? [];
 unset($_SESSION['_credentials']);
 foreach ($creds as $c): ?>
-  <section class="ui-card" style="border-color:#f5e08f;background:linear-gradient(135deg,#fffbeb,#fff)" aria-label="Identifiants provisoires">
+  <section class="ui-card" style="border-color:#f5e08f;background:#fffbeb" aria-label="Identifiants provisoires">
     <div class="ui-head">
       <span class="ui-badge gold"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
       <div>

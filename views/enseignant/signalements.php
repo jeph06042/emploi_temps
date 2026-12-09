@@ -2,13 +2,12 @@
 <section class="ui-hero" data-reveal>
   <p class="ui-hero-kicker">Espace enseignant</p>
   <h2>Signaler un conflit</h2>
-  <p class="ui-hero-text">Décrivez une anomalie concernant une séance publiée. Le signalement est transmis au responsable pédagogique pour examen.</p>
 </section>
 
 <section class="ui-card ui-formwrap" data-reveal>
   <div class="ui-head">
     <span class="ui-badge rose"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
-    <div><h3 class="ui-title">Nouveau signalement</h3><p class="ui-sub">Plus la description est précise, plus le traitement sera rapide.</p></div>
+    <div><h3 class="ui-title">Nouveau signalement</h3></div>
   </div>
   <form method="post" action="<?= e(url('enseignant/signalements')) ?>" data-loading class="ui-form">
     <?= Csrf::field() ?>

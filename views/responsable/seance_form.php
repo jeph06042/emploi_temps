@@ -14,9 +14,6 @@ require_once __DIR__ . '/partials/ui.php';
         <span class="ui-badge gold"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i></span>
         <div>
             <h2 class="ui-title" style="font-size:1.25rem"><?= e($title) ?></h2>
-            <?php if (!empty($intro)): ?>
-                <p class="ui-sub"><?= e($intro) ?></p>
-            <?php endif; ?>
         </div>
     </div>
 

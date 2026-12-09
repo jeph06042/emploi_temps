@@ -78,22 +78,18 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
   .dp { --navy: #16285a; --gold: #facc15; --green: #10b981; --rose: #f43f5e; --ink: #0f1f4d; --muted: #64748b; --line: rgba(148, 163, 184, .3); }
   .dp * { box-sizing: border-box; }
   .dp-hero { position: relative; overflow: hidden; isolation: isolate; }
-  .dp-hero::before, .dp-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
-  .dp-hero::before { width: 360px; height: 360px; right: -110px; top: -160px; background: radial-gradient(circle, rgba(250, 204, 21, .2), transparent 65%); animation: dpFloat 9s ease-in-out infinite; }
-  .dp-hero::after { width: 300px; height: 300px; left: -120px; bottom: -180px; background: radial-gradient(circle, rgba(99, 102, 241, .22), transparent 65%); animation: dpFloat 11s ease-in-out infinite reverse; }
   .dp-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
     background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
   .dp-card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.1rem; margin-bottom: 1.25rem; overflow: hidden;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -16px rgba(15, 23, 42, .18); }
-  .dp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--navy), var(--gold), var(--green)); opacity: .55; }
   @media (min-width: 640px) { .dp-card { padding: 1.5rem 1.6rem; } }
   .dp-head { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: 1.1rem; }
   .dp-badge { flex-shrink: 0; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: .75rem; color: #fff; font-size: .82rem;
-    background: linear-gradient(135deg, var(--navy), #3b4fa0); box-shadow: 0 6px 12px -8px rgba(22, 40, 90, .4); }
+    background: var(--navy); box-shadow: 0 6px 12px -8px rgba(22, 40, 90, .4); }
   .dp-badge i { opacity: .82; }
-  .dp-badge.gold { background: linear-gradient(135deg, #f59e0b, var(--gold)); color: var(--navy); box-shadow: 0 6px 12px -8px rgba(245, 158, 11, .45); }
-  .dp-badge.green { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 6px 12px -8px rgba(5, 150, 105, .45); }
+  .dp-badge.gold { background: var(--gold); color: var(--navy); box-shadow: 0 6px 12px -8px rgba(245, 158, 11, .45); }
+  .dp-badge.green { background: #059669; box-shadow: 0 6px 12px -8px rgba(5, 150, 105, .45); }
   .dp-title { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
   .dp-sub { margin: .2rem 0 0; font-size: .85rem; color: var(--muted); }
 
@@ -110,7 +106,7 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
   textarea.dp-input { resize: vertical; min-height: 6.5rem; }
   .dp-count { margin-top: .3rem; font-size: .75rem; color: var(--muted); text-align: right; }
   .dp-note { display: flex; gap: .65rem; align-items: flex-start; padding: .8rem 1rem; border-radius: .85rem; font-size: .88rem; line-height: 1.45;
-    color: #1e3a8a; background: linear-gradient(135deg, #eff6ff, #eef2ff); border: 1px solid #c7d2fe; }
+    color: #1e3a8a; background: #eff6ff; border: 1px solid #c7d2fe; }
   .dp-note i { margin-top: .15rem; }
 
   /* --- Destinataires --- */
@@ -130,8 +126,8 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
   .dp-pers-body { display: flex; align-items: center; gap: .8rem; padding: .75rem .9rem; border: 1.5px solid #e2e8f0; border-radius: .9rem; background: #fff; transition: border-color .2s, background .2s, box-shadow .2s, transform .2s; }
   .dp-pers:hover .dp-pers-body { border-color: #cbd5e1; transform: translateY(-1px); }
   .dp-sr:focus-visible + .dp-pers-body { outline: 3px solid rgba(250, 204, 21, .6); outline-offset: 2px; }
-  .dp-sr:checked + .dp-pers-body { border-color: #e0a800; background: linear-gradient(135deg, #fffbeb, #fff); box-shadow: 0 8px 20px -12px rgba(224, 168, 0, .7); }
-  .dp-avatar { flex-shrink: 0; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 50%; font-size: .85rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--navy), #3b4fa0); }
+  .dp-sr:checked + .dp-pers-body { border-color: #e0a800; background: #fffbeb; box-shadow: 0 8px 20px -12px rgba(224, 168, 0, .7); }
+  .dp-avatar { flex-shrink: 0; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 50%; font-size: .85rem; font-weight: 800; color: #fff; background: var(--navy); }
   .dp-pers-txt { flex: 1; min-width: 0; }
   .dp-pers-name { display: block; font-size: .95rem; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dp-pers-mail { display: block; font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -141,7 +137,7 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
   .dp-empty { grid-column: 1 / -1; padding: 1.5rem; text-align: center; font-size: .9rem; color: var(--muted); border: 2px dashed rgba(148, 163, 184, .45); border-radius: .9rem; background: rgba(241, 245, 249, .6); }
 
   .dp-btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: .85rem 1.5rem; border: 0; border-radius: .85rem; font: inherit; font-size: .95rem; font-weight: 800; color: #fff; cursor: pointer;
-    background: linear-gradient(135deg, var(--navy), #2c4aa3); box-shadow: 0 12px 24px -12px rgba(22, 40, 90, .8); transition: transform .2s, box-shadow .2s, opacity .2s; }
+    background: var(--navy); box-shadow: 0 12px 24px -12px rgba(22, 40, 90, .8); transition: transform .2s, box-shadow .2s, opacity .2s; }
   .dp-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 18px 30px -12px rgba(22, 40, 90, .85); }
   .dp-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   .dp-btn.ghost { background: #fff; color: var(--ink); border: 1px solid #cbd5e1; box-shadow: none; padding: .7rem 1.1rem; }
@@ -160,7 +156,7 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
   .dp-pill.late { background: #ffe4e6; color: #be123c; }
   .dp-pill.off { background: #ffe4e6; color: #be123c; }
   .dp-progress { width: 100%; min-width: 7rem; height: .45rem; margin-top: .45rem; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
-  .dp-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f59e0b, #10b981); }
+  .dp-progress span { display: block; height: 100%; border-radius: inherit; background: #10b981; }
   .dp-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
   .dp-mini { padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: #f1f5f9; color: #475569; }
   @media (max-width: 719px) {
@@ -190,9 +186,8 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
   .dp-resultbar strong { color: var(--ink); }
   .dp-resultbar .dp-mini { background: #eef2f9; color: #1f3666; font-weight: 700; }
   .dp-warn { margin-bottom: .9rem; }
-  .dp-reveal { opacity: 0; transform: translateY(14px); animation: dpUp .6s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
-  @keyframes dpUp { to { opacity: 1; transform: none; } }
-  @keyframes dpFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-18px, 14px); } }
+  .dp-reveal { opacity: 0; transform: translateY(14px); animation: dpUp .8s cubic-bezier(.22, 1, .36, 1) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
+  @keyframes dpUp { 0% { opacity: 0; transform: translateY(28px) scale(.985); } 55% { opacity: 1; transform: translateY(-6px) scale(1); } 100% { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .dp-reveal { opacity: 1; transform: none; animation: none; } .dp-hero::before, .dp-hero::after { animation: none; } .dp-pers-body, .dp-btn { transition: none; } }
 </style>
 
@@ -201,10 +196,6 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
 <section class="dp-hero dp-reveal mb-6 rounded-2xl bg-navy-800 p-5 text-white sm:p-8" style="--i:0">
     <p class="text-sm font-semibold text-gold-300">Responsable pédagogique</p>
     <h2 class="mt-1 text-xl font-bold sm:text-2xl">Collecte des disponibilités</h2>
-    <p class="mt-2 max-w-3xl text-sm text-navy-100">
-        Envoyez une demande aux enseignants. Ils déclarent eux-mêmes leurs créneaux
-        depuis leur espace personnel. Vous pouvez ensuite consulter leurs réponses.
-    </p>
     <div class="mt-4 flex flex-wrap gap-2">
         <span class="dp-chip"><i class="fa-solid fa-paper-plane"></i><?= count($suivi) ?> demande<?= count($suivi) > 1 ? 's' : '' ?> lancée<?= count($suivi) > 1 ? 's' : '' ?></span>
         <span class="dp-chip"><i class="fa-solid fa-user-check"></i><?= count($groupesTous) ?> enseignant<?= count($groupesTous) > 1 ? 's' : '' ?> ayant déclaré</span>
@@ -217,7 +208,6 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
         <span class="dp-badge gold"><i class="fa-solid fa-bullhorn"></i></span>
         <div>
             <h3 class="dp-title">Lancer une demande de disponibilité</h3>
-            <p class="dp-sub">Précisez la période concernée, la date limite et les enseignants à solliciter.</p>
         </div>
     </div>
 
@@ -251,11 +241,6 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
                       placeholder="Veuillez déclarer vos disponibilités et indisponibilités dans votre espace enseignant..."></textarea>
             <span class="dp-count"><span id="message-compteur">0</span> / 500</span>
         </label>
-
-        <p class="dp-note">
-            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-            <span>Chaque enseignant reçoit la demande dans sa cloche, par e-mail et par WhatsApp.</span>
-        </p>
 
         <div>
             <p class="dp-label">Enseignants destinataires</p>
@@ -307,7 +292,6 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
         <span class="dp-badge"><i class="fa-solid fa-list-check"></i></span>
         <div>
             <h3 class="dp-title">Suivi des demandes</h3>
-            <p class="dp-sub">Vous êtes notifié (cloche, e-mail, WhatsApp) à chaque réponse d'un enseignant.</p>
         </div>
     </div>
 
@@ -359,7 +343,6 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
         <span class="dp-badge green"><i class="fa-solid fa-calendar-check"></i></span>
         <div>
             <h3 class="dp-title">Disponibilités déclarées par les enseignants</h3>
-            <p class="dp-sub">Filtrez par période et par enseignant. Classement par nom croissant, ou par ordre d'arrivée.</p>
         </div>
     </div>
 

@@ -9,7 +9,6 @@ use App\Helpers\Form;
       <span class="ui-badge gold"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span>
       <div>
         <h2 class="ui-title"><?= e($title) ?></h2>
-        <?php if (!empty($intro)): ?><p class="ui-sub"><?= e($intro) ?></p><?php endif; ?>
       </div>
     </div>
 

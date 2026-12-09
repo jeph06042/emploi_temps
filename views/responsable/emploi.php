@@ -150,7 +150,7 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
         <span class="ui-badge <?= $erreurs ? 'rose' : 'green' ?>"><i class="fa-solid <?= $erreurs ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>" aria-hidden="true"></i></span>
         <div>
             <h3 class="ui-title">Vérification avant publication</h3>
-            <p class="ui-sub">Conflits de salles, d'enseignants et de créneaux.</p>
+            
         </div>
     </div>
 
@@ -193,10 +193,6 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
         <span class="ui-badge"><i class="fa-solid fa-table-cells" aria-hidden="true"></i></span>
         <div>
             <h3 class="ui-title">Grille hebdomadaire</h3>
-            <p class="ui-sub">
-                Valable sur toute la période, du <?= e(date_courte($e['date_debut'])) ?>
-                au <?= e(date_courte($e['date_fin'])) ?>
-            </p>
         </div>
     </div>
 

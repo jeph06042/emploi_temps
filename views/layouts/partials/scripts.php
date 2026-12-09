@@ -72,17 +72,6 @@
     } else { run(); }
   });
 
-  /* 5. Reflet lumineux qui suit le curseur */
-  var spotSel = '.ui-card.lift, .ui-action, .ui-stat, .ui-course, .ui-notif';
-  d.addEventListener('pointermove', function (ev) {
-    if (ev.pointerType === 'touch') { return; }
-    var el = ev.target.closest && ev.target.closest(spotSel);
-    if (!el) { return; }
-    var r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', (ev.clientX - r.left) + 'px');
-    el.style.setProperty('--my', (ev.clientY - r.top) + 'px');
-  }, { passive: true });
-
   /* 6. Effet d'onde sur les boutons */
   d.addEventListener('pointerdown', function (ev) {
     var b = ev.target.closest && ev.target.closest('.ui-btn');

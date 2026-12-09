@@ -15,6 +15,8 @@ $autres   = max(0, $comptes - $ens - $etu);
 $inactifs = max(0, $comptes - $actifs);
 $taux     = $comptes > 0 ? (int) round($actifs * 100 / $comptes) : 0;
 $fmt      = static fn(int $v): string => number_format($v, 0, ',', ' ');
+$carte = static fn(string $libelle, $valeur, string $ton = ''): string =>
+    '<div class="ui-stat' . ($ton !== '' ? ' ' . $ton : '') . '"><span class="ui-stat-body"><span class="ui-stat-label">' . e($libelle) . '</span><span class="ui-stat-value" data-count="' . (int) $valeur . '">' . number_format((int) $valeur, 0, ',', ' ') . '</span></span></div>';
 $pct      = static fn(int $v): int => $comptes > 0 ? (int) round($v * 100 / $comptes) : 0;
 
 // --- Activité des 7 derniers jours (optionnelle : $stats['activite_7j']) ----------------------
@@ -46,14 +48,6 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
 <style>
   /* ===== Tableau de bord : styles propres (aucune recompilation Tailwind nécessaire) ===== */
   .dx-hero { position: relative; overflow: hidden; isolation: isolate; }
-  .dx-hero::before, .dx-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
-  .dx-hero::before { width: 380px; height: 380px; right: -110px; top: -170px;
-    background: radial-gradient(circle, rgba(250, 204, 21, .2), transparent 65%); animation: dxFloat 9s ease-in-out infinite; }
-  .dx-hero::after { width: 320px; height: 320px; left: -120px; bottom: -190px;
-    background: radial-gradient(circle, rgba(99, 102, 241, .22), transparent 65%); animation: dxFloat 11s ease-in-out infinite reverse; }
-  .dx-hero-grid { position: absolute; inset: 0; z-index: -1; opacity: .05; pointer-events: none;
-    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
-    background-size: 28px 28px; mask-image: linear-gradient(180deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); }
   .dx-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
     background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .20); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .dx-dot { width: .5rem; height: .5rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52, 211, 153, .7); animation: dxPulse 1.8s infinite; }
@@ -62,8 +56,8 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   .dx-stats > *:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -16px rgba(15, 23, 42, .35); }
 
   .dx-section-title { display: flex; align-items: center; gap: .6rem; margin: 2rem 0 1rem; font-size: 1.05rem; font-weight: 800; color: #0f1f4d; }
-  .dx-section-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(148, 163, 184, .5), transparent); }
-  .dx-section-title .dx-bar { width: .3rem; height: 1.2rem; border-radius: 4px; background: linear-gradient(180deg, #facc15, #d97706); }
+  .dx-section-title::after { content: ""; flex: 1; height: 1px; background: rgba(148, 163, 184, .5); }
+  .dx-section-title .dx-bar { width: .3rem; height: 1.2rem; border-radius: 4px; background: #facc15; }
 
   .dx-charts { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) {
@@ -72,8 +66,6 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   }
   .dx-card { position: relative; min-width: 0; background: #fff; border: 1px solid rgba(148, 163, 184, .28); border-radius: 1.1rem; padding: 1rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -16px rgba(15, 23, 42, .18); transition: transform .25s ease, box-shadow .25s ease; overflow: hidden; }
-  .dx-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
-    background: linear-gradient(90deg, #16285a, #facc15, #10b981); opacity: .55; }
   .dx-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 22px 40px -18px rgba(15, 23, 42, .28); }
   @media (min-width: 640px) { .dx-card { padding: 1.25rem 1.4rem; } }
 
@@ -81,10 +73,10 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   .dx-card-title { font-size: .95rem; font-weight: 700; color: #0f1f4d; line-height: 1.3; }
   .dx-card-sub { font-size: .75rem; color: #64748b; margin-top: .15rem; }
   .dx-badge { flex-shrink: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: .7rem; font-size: .78rem; color: #fff;
-    background: linear-gradient(135deg, #16285a, #3b4fa0); box-shadow: 0 6px 12px -8px rgba(22, 40, 90, .4); }
+    background: #16285a; box-shadow: 0 6px 12px -8px rgba(22, 40, 90, .4); }
   .dx-badge i { opacity: .82; }
-  .dx-badge.gold { background: linear-gradient(135deg, #f59e0b, #facc15); color: #16285a; box-shadow: 0 6px 12px -8px rgba(245, 158, 11, .45); }
-  .dx-badge.green { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 6px 12px -8px rgba(5, 150, 105, .45); }
+  .dx-badge.gold { background: #facc15; color: #16285a; box-shadow: 0 6px 12px -8px rgba(245, 158, 11, .45); }
+  .dx-badge.green { background: #059669; box-shadow: 0 6px 12px -8px rgba(5, 150, 105, .45); }
 
   .dx-canvas { position: relative; width: 100%; height: 15rem; }
   .dx-canvas.tall { height: 16rem; }
@@ -102,9 +94,8 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   .dx-empty { display: grid; place-items: center; height: 100%; text-align: center; padding: 1rem; font-size: .85rem; color: #64748b;
     border: 2px dashed rgba(148, 163, 184, .45); border-radius: .9rem; background: rgba(241, 245, 249, .6); }
 
-  .dx-reveal { opacity: 0; transform: translateY(14px); animation: dxUp .65s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
-  @keyframes dxUp { to { opacity: 1; transform: none; } }
-  @keyframes dxFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-18px, 14px); } }
+  .dx-reveal { opacity: 0; transform: translateY(14px); animation: dxUp .8s cubic-bezier(.22, 1, .36, 1) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
+  @keyframes dxUp { 0% { opacity: 0; transform: translateY(28px) scale(.985); } 55% { opacity: 1; transform: translateY(-6px) scale(1); } 100% { opacity: 1; transform: none; } }
   @keyframes dxPulse { 70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
   @media (prefers-reduced-motion: reduce) {
     .dx-reveal { opacity: 1; transform: none; animation: none; }
@@ -115,12 +106,8 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
 </style>
 
 <section class="dx-hero dx-reveal mb-6 rounded-2xl bg-navy-800 p-5 text-white sm:p-8" style="--i:0">
-  <div class="dx-hero-grid"></div>
   <p class="text-sm font-semibold text-gold-300">Bonjour <?= e(App\Helpers\Auth::user()['nom'] ?? '') ?></p>
   <h2 class="mt-1 text-xl font-bold sm:text-2xl">Vue d'ensemble de la plateforme</h2>
-  <p class="mt-2 max-w-2xl text-sm text-navy-100">
-    Comptes, structure académique et emplois du temps publiés.
-  </p>
   <div class="mt-4 flex flex-wrap gap-2">
     <span class="dx-chip"><span class="dx-dot"></span><?= $fmt($actifs) ?> compte<?= $actifs > 1 ? 's' : '' ?> actif<?= $actifs > 1 ? 's' : '' ?></span>
     <span class="dx-chip"><i class="fa-solid fa-calendar-check"></i><?= $fmt($publies) ?> emploi<?= $publies > 1 ? 's' : '' ?> du temps publié<?= $publies > 1 ? 's' : '' ?></span>
@@ -129,14 +116,14 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
 </section>
 
 <div class="dx-stats dx-reveal grid gap-4 sm:grid-cols-2 xl:grid-cols-4" style="--i:1">
-  <?= stat_card('fa-users', 'Comptes utilisateurs', $stats['comptes']) ?>
-  <?= stat_card('fa-user-check', 'Comptes actifs', $stats['actifs'], 'green') ?>
-  <?= stat_card('fa-chalkboard-user', 'Enseignants', $stats['enseignants']) ?>
-  <?= stat_card('fa-user-graduate', 'Étudiants', $stats['etudiants']) ?>
-  <?= stat_card('fa-door-open', 'Salles', $stats['salles'], 'gold') ?>
-  <?= stat_card('fa-book-open', 'Cours', $stats['cours'], 'gold') ?>
-  <?= stat_card('fa-calendar-check', 'Emplois du temps publiés', $stats['publies'], 'green') ?>
-  <?= stat_card('fa-clipboard-list', 'Actions journalisées (24 h)', $stats['actions_24h'], 'rose') ?>
+  <?= $carte('Comptes utilisateurs', $stats['comptes']) ?>
+  <?= $carte('Comptes actifs', $stats['actifs'], 'green') ?>
+  <?= $carte('Enseignants', $stats['enseignants']) ?>
+  <?= $carte('Étudiants', $stats['etudiants']) ?>
+  <?= $carte('Salles', $stats['salles'], 'gold') ?>
+  <?= $carte('Cours', $stats['cours'], 'gold') ?>
+  <?= $carte('Emplois du temps publiés', $stats['publies'], 'green') ?>
+  <?= $carte('Actions journalisées (24 h)', $stats['actions_24h'], 'rose') ?>
 </div>
 
 <h3 class="dx-section-title dx-reveal" style="--i:2"><span class="dx-bar"></span>Analyses</h3>
@@ -148,9 +135,7 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
     <div class="dx-card-head">
       <div>
         <h4 class="dx-card-title">Activité des 7 derniers jours</h4>
-        <p class="dx-card-sub">Nombre d'actions enregistrées dans le journal</p>
       </div>
-      <span class="dx-badge gold"><i class="fa-solid fa-chart-line"></i></span>
     </div>
     <div class="dx-canvas tall">
       <?php if ($activite): ?>
@@ -166,9 +151,7 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
     <div class="dx-card-head">
       <div>
         <h4 class="dx-card-title">Répartition des comptes</h4>
-        <p class="dx-card-sub">Enseignants, étudiants et autres profils</p>
       </div>
-      <span class="dx-badge"><i class="fa-solid fa-users"></i></span>
     </div>
     <div class="dx-canvas" style="height:13rem">
       <canvas id="chartComptes" aria-label="Répartition des comptes" role="img"></canvas>
@@ -186,9 +169,7 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
     <div class="dx-card-head">
       <div>
         <h4 class="dx-card-title">Comptes actifs</h4>
-        <p class="dx-card-sub">Part des comptes utilisables</p>
       </div>
-      <span class="dx-badge green"><i class="fa-solid fa-user-check"></i></span>
     </div>
     <div class="dx-canvas" style="height:13rem">
       <canvas id="chartActifs" aria-label="Taux de comptes actifs" role="img"></canvas>
@@ -205,9 +186,7 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
     <div class="dx-card-head">
       <div>
         <h4 class="dx-card-title">Ressources de la plateforme</h4>
-        <p class="dx-card-sub">Comparaison des principaux éléments gérés</p>
       </div>
-      <span class="dx-badge gold"><i class="fa-solid fa-chart-column"></i></span>
     </div>
     <div class="dx-canvas tall">
       <canvas id="chartRessources" aria-label="Comparaison des ressources" role="img"></canvas>
@@ -248,13 +227,11 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
     return new Date(s + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit' });
   }
 
-  /* 1. Activité : courbe avec dégradé doré */
+  /* 1. Activité : courbe à remplissage uni */
   var elAct = document.getElementById('chartActivite');
   if (elAct && DATA.activite) {
     var ctx = elAct.getContext('2d');
-    var grad = ctx.createLinearGradient(0, 0, 0, 280);
-    grad.addColorStop(0, 'rgba(250, 204, 21, .50)');
-    grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    var grad = 'rgba(250, 204, 21, .18)';
     new Chart(ctx, {
       type: 'line',
       data: {

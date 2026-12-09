@@ -7,8 +7,6 @@ $inst = Config::get('app.institution');
 
   <!-- Panneau institutionnel -->
   <section class="auth-art" aria-label="Présentation">
-    <div class="auth-grid" aria-hidden="true"></div>
-
     <div class="flex items-center gap-4">
       <img src="<?= e(asset('images/favicon.svg')) ?>" alt="" style="width:3.4rem;height:3.4rem;filter:drop-shadow(0 0 16px rgba(250,204,21,.6))">
       <div class="leading-tight">
@@ -20,7 +18,6 @@ $inst = Config::get('app.institution');
     <div style="max-width:32rem">
       <p class="mb-3 text-sm font-semibold ui-shine-text" style="display:inline-block"><?= e($inst['pays']) ?> · <?= e($inst['devise']) ?></p>
       <h1>Les emplois du temps, <span class="ui-shine-text">sans conflit</span> de salle ni d'enseignant.</h1>
-      <p class="mt-5" style="color:#b3c5e3;line-height:1.6">Planifiez, vérifiez et publiez les emplois du temps de chaque filière. Les étudiants sont prévenus dès la publication.</p>
       <ul class="auth-points">
         <li><span class="ic"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>Détection automatique des conflits</li>
         <li><span class="ic"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>Notifications dès la publication</li>
@@ -49,7 +46,6 @@ $inst = Config::get('app.institution');
       </div>
 
       <h2 style="margin:0;font-size:1.7rem;font-weight:800;color:#0f1f4d">Connexion</h2>
-      <p class="ui-sub" style="margin:.35rem 0 1.5rem">Utilisez l'identifiant fourni par l'administration.</p>
 
       <?php require VIEW_PATH . '/layouts/partials/flash.php'; ?>
 

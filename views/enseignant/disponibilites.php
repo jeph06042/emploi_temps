@@ -31,16 +31,12 @@ $nomPlage = function (array $d) use ($plages): ?string {
 <section class="ui-hero" data-reveal>
   <p class="ui-hero-kicker">Espace enseignant</p>
   <h2>Mes disponibilités</h2>
-  <p class="ui-hero-text">
-    Indiquez, jour par jour, si vous êtes disponible ou indisponible le matin, l'après-midi ou toute la journée.
-    Le responsable pédagogique en tient compte lors de la programmation des séances.
-  </p>
 </section>
 
 <section class="ui-card ui-formwrap" data-reveal>
   <div class="ui-head">
     <span class="ui-badge green"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
-    <div><h3 class="ui-title">Ajouter une plage</h3><p class="ui-sub">Trois choix suffisent : matin, après-midi ou toute la journée.</p></div>
+    <div><h3 class="ui-title">Ajouter une plage</h3></div>
   </div>
 
   <form method="post" action="<?= e(url('enseignant/disponibilites')) ?>" id="form-dispo" data-loading class="ui-form">

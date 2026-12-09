@@ -13,7 +13,6 @@ $etats = [
 <section class="ui-hero ui-reveal" style="--i:0">
   <p class="ui-hero-kicker">Responsable pédagogique</p>
   <h2>Gestion des emplois du temps</h2>
-  <p class="ui-hero-text">Créez un brouillon par formation, filière et semestre, programmez les séances, contrôlez les conflits puis publiez la grille.</p>
   <div class="ui-chips">
     <span class="ui-chip"><i class="fa-solid fa-calendar-days"></i><?= count($emplois) ?> emploi<?= count($emplois) > 1 ? 's' : '' ?> du temps</span>
   </div>
@@ -24,7 +23,7 @@ $etats = [
     <span class="ui-badge gold"><i class="fa-solid fa-calendar-plus"></i></span>
     <div>
       <h3 class="ui-title">Créer un nouvel emploi du temps</h3>
-      <p class="ui-sub">Un brouillon est créé : vous pourrez le compléter avant de le publier.</p>
+      
     </div>
   </div>
 
@@ -60,7 +59,7 @@ $etats = [
     <span class="ui-badge"><i class="fa-solid fa-list"></i></span>
     <div>
       <h3 class="ui-title">Emplois du temps existants</h3>
-      <p class="ui-sub">Ouvrez un emploi du temps pour le modifier, l'afficher ou l'archiver.</p>
+      
     </div>
   </div>
 

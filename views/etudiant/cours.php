@@ -2,7 +2,6 @@
 <section class="ui-hero" data-reveal>
   <p class="ui-hero-kicker">Espace étudiant</p>
   <h2>Mes cours</h2>
-  <p class="ui-hero-text">Cours présents dans l'emploi du temps actuellement publié pour votre parcours.</p>
 </section>
 
 <?php if (!$cours): ?>
