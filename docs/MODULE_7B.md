@@ -11,38 +11,20 @@
 
 Les canaux de chaque événement se règlent dans `app/config/app.php` (clé `notifications.canaux`).
 
-## Principe
+## Parcours complet
 
-Les pages web ne font qu'écrire dans la table `envoi_notification` (file d'attente) : la publication d'un emploi du temps reste instantanée,
-même pour 300 étudiants. Le script `bin/envoyer_notifications.php`, lancé chaque minute, envoie les messages, réessaie 3 fois en cas d'échec,
-et prépare le résumé du journal pour les administrateurs (un seul message regroupant les nouvelles lignes, pour rester sous la limite d'envoi de Gmail).
+1. **Le responsable** (Disponibilités) lance la demande : cloche + e-mail + WhatsApp chez chaque enseignant choisi.
+2. **L'enseignant** clique sur la notification (ou le lien du message) : il arrive sur **sa page existante** « Mes disponibilités » et déclare ses créneaux.
+3. Dès son premier créneau enregistré, un **déclencheur SQL** (`trg_dispo_ens_ai`) marque la demande « répondue » et crée la notification du responsable : *« X a déclaré sa disponibilité »*. Aucun code de ta page enseignant n'est modifié.
+4. **Le responsable** voit le badge sur la cloche, ouvre ses notifications, clique sur celle-ci (ou sur « Consulter ») : la notification est marquée lue et il arrive sur la liste des disponibilités de cet enseignant. Il reçoit aussi un e-mail et un WhatsApp (dans la minute qui suit).
+5. **Publication** : cloche + e-mail + WhatsApp pour les étudiants et enseignants concernés ; un clic sur la notification mène à `etudiant/emploi` ou `enseignant/emploi`.
+6. **Administrateur** : cloche + e-mail récapitulatif des nouvelles lignes du journal ; un clic mène au journal.
 
-## Installation
+Les pages web écrivent seulement dans la file `envoi_notification` ; `bin/envoyer_notifications.php` (chaque minute) envoie les messages, réessaie 3 fois en cas d'échec et prépare le résumé du journal.
 
-1. **Base de données** : `mysql -u root -p emploi_temps < database/migration_module7b.sql` (une seule fois). Aucune donnée existante n'est modifiée.
-2. **Fichiers** : copier l'archive par-dessus le projet. Fichiers remplacés : `app/models/{Notification,Emploi}.php`, `app/config/{app,menu}.php`, `views/notifications/index.php`.
-   `app/config/app.php` et `menu.php` sont repartis de **tes** versions : relis-les si tu les as modifiés depuis.
-3. **Routes** : ouvrir `routes_a_ajouter.txt` et appliquer les deux modifications dans `routes/web.php` (je n'ai pas remplacé ce fichier pour ne pas écraser les routes de tes autres modules).
-4. **PHPMailer** : à la racine du projet, `composer require phpmailer/phpmailer`. Sans Composer : télécharger PHPMailer et copier son dossier `src` dans `app/lib/PHPMailer/src/`.
-5. **Gmail** : activer la validation en 2 étapes sur le compte expéditeur, puis créer un « mot de passe d'application » (compte Google → Sécurité). Ne jamais utiliser le vrai mot de passe.
-6. **WhatsApp (WAHA, open source)** :
-   ```bash
-   docker run -d --name waha --restart unless-stopped -p 3000:3000 -e WHATSAPP_API_KEY=une_cle_longue_et_secrete devlikeapro/waha
-   ```
-   Ouvrir `http://localhost:3000/dashboard`, démarrer la session `default` et scanner le QR code avec le téléphone **dédié** à l'application
-   (WhatsApp → Appareils connectés). Vérifier la documentation de WAHA pour les limites de sa version gratuite.
-7. **Configuration** : reporter dans ton `app/config/local.php` le bloc `app.notifications` de `local.example.php` (mot de passe Gmail, clé WAHA, `url_application`).
-   Tant que `actif` vaut `false`, le canal n'envoie rien et ne met rien en file.
-8. **Planification** :
-   - Linux : `* * * * * php /chemin/emploi_temps/bin/envoyer_notifications.php`
-   - Windows/XAMPP : Planificateur de tâches, toutes les minutes : `C:\xampp\php\php.exe C:\xampp\htdocs\emploi_temps\bin\envoyer_notifications.php`
-   - Essai manuel : lancer la même commande dans un terminal.
+## Installation et dépannage
 
-## Parcours
-
-- **Responsable** → *Disponibilités* : formulaire (objet, message, période concernée, date limite, enseignants), tableau de suivi (réponses reçues, enseignants sans réponse), liste des disponibilités.
-- **Enseignant** → *Demandes de disponibilité* : ouvre la demande, ajoute ses créneaux, clique sur « Envoyer ma réponse ». Le responsable est alors prévenu. Si ta page « Mes disponibilités » (module 5) existe déjà, appelle simplement `DemandeDisponibilite::repondre($idDemande, $idPers)` depuis elle.
-- Les enseignants **sans compte actif** sont ignorés (ils ne pourraient pas répondre) ; le responsable en est informé.
+Tout est dans **`docs/GUIDE_MAIL_WHATSAPP.md`** (étapes A à D, puis tableau de dépannage). Outil de diagnostic : `php bin/tester_envoi.php etat | email adresse | whatsapp numero`.
 
 ## Limites à connaître
 
@@ -51,12 +33,12 @@ et prépare le résumé du journal pour les administrateurs (un seul message reg
 - Les numéros sont lus dans `personne.phone` ; un numéro à 9 chiffres commençant par 6 reçoit l'indicatif 237.
 - Le résumé du journal inclut aussi les actions de l'administrateur lui-même ; `journal_exclure_actions` permet d'en retirer (ex. les connexions).
 - Seules les lignes du journal **postérieures à la migration** sont envoyées.
-- Une réponse n'est notifiée qu'une fois par enseignant et par demande.
+- Une seule notification par demande et par enseignant (au premier créneau enregistré après la demande).
 
-## Vérifications à faire après installation (non exécutées de mon côté : je n'ai pas PHP dans mon environnement)
+## Vérifications à faire après installation (non exécutées de mon côté : pas de PHP dans mon environnement)
 
-1. Connexion `resp.demo` → Disponibilités → lancer une demande vers `ens.demo` : ligne dans `demande_dispo`, notification chez `ens.demo`, lignes `EN_ATTENTE` dans `envoi_notification`.
-2. Lancer `php bin/envoyer_notifications.php` : les lignes passent à `ENVOYE` (ou `ECHEC` avec le motif dans `erreur`).
-3. `ens.demo` → Demandes → ajouter un créneau → « Envoyer ma réponse » : cloche + messages chez `resp.demo`.
-4. Publier l'emploi de démonstration : cloche chez `etu.demo` et `ens.demo`, messages en file.
-5. Se connecter en `admin` après quelques actions, relancer le script : notification « Journal » + e-mail.
+1. `resp.demo` → Disponibilités → lancer une demande vers `ens.demo` → cloche chez `ens.demo` ; clic → page « Mes disponibilités ».
+2. `ens.demo` enregistre un créneau → `resp.demo` voit la notification ; clic → liste filtrée sur `ens.demo` ; le tableau de suivi affiche 1/1.
+3. `php bin/envoyer_notifications.php` → messages `ENVOYE` (voir le guide si `ECHEC`).
+4. Publier l'emploi de démonstration → cloche chez `etu.demo` et `ens.demo`, clic → page de l'emploi du temps.
+5. Connexion `admin` puis relance du script → notification « Journal » + e-mail.

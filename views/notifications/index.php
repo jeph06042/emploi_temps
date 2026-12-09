@@ -49,7 +49,14 @@ $onglet = static function (string $etat, string $libelle, bool $actif) use ($bas
         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg <?= $ton ?>"><i class="fa-solid <?= $icone ?>" aria-hidden="true"></i></span>
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-center gap-2">
-            <span class="font-bold text-navy-900"><?= e($n['titre']) ?></span>
+            <?php if (!empty($n['lien'])): ?>
+              <form method="post" action="<?= e(url("$base/" . (int) $n['id'] . '/ouvrir')) ?>" class="inline">
+                <?= Csrf::field() ?>
+                <button type="submit" class="text-left font-bold text-navy-900 underline-offset-2 hover:underline"><?= e($n['titre']) ?></button>
+              </form>
+            <?php else: ?>
+              <span class="font-bold text-navy-900"><?= e($n['titre']) ?></span>
+            <?php endif; ?>
             <?php if (!$n['est_lue']): ?><span class="rounded-full bg-gold-400 px-2 py-0.5 text-[11px] font-bold text-navy-900">Nouveau</span><?php endif; ?>
             <span class="text-xs text-slate-400"><?= e(Notification::TYPES[$n['type_notif']] ?? '') ?></span>
           </p>
@@ -59,6 +66,12 @@ $onglet = static function (string $etat, string $libelle, bool $actif) use ($bas
             <?php if ($n['est_lue'] && $n['date_lecture']): ?> · lue le <?= e(date('d/m/Y à H:i', strtotime($n['date_lecture']))) ?><?php endif; ?>
           </p>
         </div>
+        <?php if (!empty($n['lien'])): ?>
+          <form method="post" action="<?= e(url("$base/" . (int) $n['id'] . '/ouvrir')) ?>" class="shrink-0">
+            <?= Csrf::field() ?>
+            <button type="submit" class="rounded-lg bg-navy-800 px-3 py-2 text-xs font-semibold text-white hover:bg-navy-700">Consulter <i class="fa-solid fa-arrow-right ml-1" aria-hidden="true"></i></button>
+          </form>
+        <?php endif; ?>
         <?php if (!$n['est_lue']): ?>
           <form method="post" action="<?= e(url("$base/" . (int) $n['id'] . '/lue')) ?>" class="shrink-0">
             <?= Csrf::field() ?>

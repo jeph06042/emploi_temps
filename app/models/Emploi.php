@@ -165,8 +165,8 @@ final class Emploi
             $texte = sprintf('%s – %s : emploi du temps du %s au %s %s.', $e['libelle_filiere'], $e['libelle_semestre'], date_courte($e['date_debut']), date_courte($e['date_fin']),
                 $remplace ? 'mis à jour (il remplace la version précédente)' : 'disponible');
             $notif = $pdo->prepare(
-                "INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message)
-                 SELECT u.id_utilisateur, ?, ?, ?, ?
+                "INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message, lien)
+                 SELECT u.id_utilisateur, ?, ?, ?, ?, 'etudiant/emploi'
                  FROM etudiant et JOIN utilisateur u ON u.id_pers = et.id_pers AND u.est_actif = 1
                  WHERE et.id_formation = ? AND et.id_filiere = ? AND et.numero_semestre = ?"
             );

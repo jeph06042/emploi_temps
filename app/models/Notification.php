@@ -51,7 +51,7 @@ final class Notification
         $limite = max(1, $limite);
         $decalage = max(0, $decalage);
         return Database::all(
-            "SELECT id_notification AS id, type_notif, titre, message, est_lue, date_creation, date_lecture
+            "SELECT id_notification AS id, type_notif, titre, message, lien, est_lue, date_creation, date_lecture
              FROM notification WHERE $w ORDER BY date_creation DESC, id_notification DESC LIMIT $limite OFFSET $decalage",
             $p
         );
@@ -67,6 +67,18 @@ final class Notification
         return $existe;
     }
 
+    /** Marque comme lue et renvoie la page cible (chaîne vide si aucune) ; null si inexistante ou appartenant à un autre utilisateur. */
+    public static function ouvrir(int $idUtilisateur, int $id): ?string
+    {
+        $row = Database::row('SELECT lien FROM notification WHERE id_notification = ? AND id_utilisateur = ?', [$id, $idUtilisateur]);
+        if ($row === null) {
+            return null;
+        }
+        Database::exec('UPDATE notification SET est_lue = 1, date_lecture = NOW() WHERE id_notification = ? AND id_utilisateur = ? AND est_lue = 0', [$id, $idUtilisateur]);
+        // Lien interne uniquement (jamais d'URL externe)
+        return $row['lien'] !== null && preg_match('#^[A-Za-z0-9_\-/]+(\?[A-Za-z0-9_=&\-]*)?$#', $row['lien']) ? $row['lien'] : '';
+    }
+
     public static function toutesLues(int $idUtilisateur): int
     {
         return Database::exec('UPDATE notification SET est_lue = 1, date_lecture = NOW() WHERE id_utilisateur = ? AND est_lue = 0', [$idUtilisateur]);
@@ -77,16 +89,16 @@ final class Notification
      * Seuls les comptes actifs sont notifiés. Retourne le nombre de notifications créées.
      * @param int[] $idsUtilisateurs
      */
-    public static function notifier(array $idsUtilisateurs, string $type, string $titre, string $message, ?int $idEmploi = null): int
+    public static function notifier(array $idsUtilisateurs, string $type, string $titre, string $message, ?int $idEmploi = null, ?string $lien = null): int
     {
         if (!isset(self::TYPES[$type]) || !$idsUtilisateurs) {
             return 0;
         }
         $in = implode(',', array_fill(0, count($idsUtilisateurs), '?'));
         return Database::exec(
-            "INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message)
-             SELECT id_utilisateur, ?, ?, ?, ? FROM utilisateur WHERE est_actif = 1 AND id_utilisateur IN ($in)",
-            [$idEmploi, $type, mb_substr($titre, 0, 150), mb_substr($message, 0, 500), ...array_map('intval', $idsUtilisateurs)]
+            "INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message, lien)
+             SELECT id_utilisateur, ?, ?, ?, ?, ? FROM utilisateur WHERE est_actif = 1 AND id_utilisateur IN ($in)",
+            [$idEmploi, $type, mb_substr($titre, 0, 150), mb_substr($message, 0, 500), $lien, ...array_map('intval', $idsUtilisateurs)]
         );
     }
 
@@ -97,8 +109,8 @@ final class Notification
             $emploi['libelle_filiere'], $emploi['libelle_semestre'], date_courte($emploi['date_debut']), date_courte($emploi['date_fin']),
             $remplace ? 'mis à jour : consultez vos séances' : 'publié');
         return Database::exec(
-            "INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message)
-             SELECT DISTINCT u.id_utilisateur, ?, 'INFO', ?, ?
+            "INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message, lien)
+             SELECT DISTINCT u.id_utilisateur, ?, 'INFO', ?, ?, 'enseignant/emploi'
              FROM seance s
              JOIN seance_enseignant se ON se.id_seance = s.id_seance
              JOIN utilisateur u ON u.id_pers = se.id_pers AND u.est_actif = 1

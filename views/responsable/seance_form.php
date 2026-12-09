@@ -7,16 +7,20 @@
  */
 use App\Helpers\Csrf;
 
-$lab = 'mb-1 block text-sm font-semibold text-navy-900';
-$inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-300';
+require_once __DIR__ . '/partials/ui.php';
 ?>
-<section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-    <h2 class="text-xl font-bold text-navy-900"><?= e($title) ?></h2>
-    <?php if (!empty($intro)): ?>
-        <p class="mt-1 text-sm text-slate-500"><?= e($intro) ?></p>
-    <?php endif; ?>
+<section class="ui-card ui-reveal" style="--i:0">
+    <div class="ui-head">
+        <span class="ui-badge gold"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i></span>
+        <div>
+            <h2 class="ui-title" style="font-size:1.25rem"><?= e($title) ?></h2>
+            <?php if (!empty($intro)): ?>
+                <p class="ui-sub"><?= e($intro) ?></p>
+            <?php endif; ?>
+        </div>
+    </div>
 
-    <form method="post" action="<?= e($action) ?>" class="mt-6 space-y-5" id="form-seance" novalidate>
+    <form method="post" action="<?= e($action) ?>" class="ui-form" id="form-seance" novalidate>
         <?= Csrf::field() ?>
 
         <?php foreach ($fields as $nom => $f): ?>
@@ -24,26 +28,30 @@ $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm f
                 $val = $values[$nom] ?? '';
                 $msg = $errors[$nom] ?? null;
                 $msg = is_array($msg) ? implode(' ', $msg) : $msg;
+                $cls = 'ui-input' . ($msg ? ' has-error' : '');
             ?>
             <div>
-                <label for="<?= e($nom) ?>" class="<?= $lab ?>">
+                <label for="<?= e($nom) ?>" class="ui-label">
                     <?= e($f['label']) ?><?= !empty($f['required']) ? ' *' : '' ?>
                 </label>
 
                 <?php if ($f['type'] === 'multi'): ?>
                     <?php $cochees = array_map('strval', (array) $val); ?>
-                    <div class="grid gap-2 rounded-lg border border-slate-300 p-3 sm:grid-cols-2">
+                    <div class="ui-checks">
                         <?php foreach ($f['options'] as $k => $l): ?>
-                            <label class="flex items-center gap-2 text-sm">
-                                <input type="checkbox" name="<?= e($nom) ?>[]" value="<?= e((string) $k) ?>"
+                            <label class="ui-check">
+                                <input type="checkbox" class="ui-sr" name="<?= e($nom) ?>[]" value="<?= e((string) $k) ?>"
                                        <?= in_array((string) $k, $cochees, true) ? 'checked' : '' ?>>
-                                <?= e($l) ?>
+                                <span class="ui-check-body">
+                                    <span class="ui-check-txt"><?= e($l) ?></span>
+                                    <span class="ui-tick"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                                </span>
                             </label>
                         <?php endforeach; ?>
                     </div>
 
                 <?php elseif ($f['type'] === 'select'): ?>
-                    <select id="<?= e($nom) ?>" name="<?= e($nom) ?>" class="<?= $inp ?>">
+                    <select id="<?= e($nom) ?>" name="<?= e($nom) ?>" class="<?= $cls ?>">
                         <?php if ($nom === 'jour' || $nom === 'id_cours'): ?>
                             <option value="">— Choisir —</option>
                         <?php endif; ?>
@@ -58,28 +66,24 @@ $inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm f
                     </select>
 
                 <?php elseif ($f['type'] === 'time'): ?>
-                    <input type="time" id="<?= e($nom) ?>" name="<?= e($nom) ?>" value="<?= e(substr((string) $val, 0, 5)) ?>" class="<?= $inp ?>">
+                    <input type="time" id="<?= e($nom) ?>" name="<?= e($nom) ?>" value="<?= e(substr((string) $val, 0, 5)) ?>" class="<?= $cls ?>">
 
                 <?php else: ?>
                     <input type="text" id="<?= e($nom) ?>" name="<?= e($nom) ?>" value="<?= e((string) $val) ?>"
-                           maxlength="<?= (int) ($f['max'] ?? 255) ?>" class="<?= $inp ?>">
+                           maxlength="<?= (int) ($f['max'] ?? 255) ?>" class="<?= $cls ?>">
                 <?php endif; ?>
 
                 <?php if ($msg): ?>
-                    <p class="mt-1 text-xs text-rose-600"><?= e($msg) ?></p>
+                    <p class="ui-err"><?= e($msg) ?></p>
                 <?php elseif (!empty($f['hint'])): ?>
-                    <p class="mt-1 text-xs text-slate-500"><?= e($f['hint']) ?></p>
+                    <p class="ui-hint"><?= e($f['hint']) ?></p>
                 <?php endif; ?>
             </div>
         <?php endforeach; ?>
 
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-            <button type="submit" class="rounded-lg bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-700">
-                <?= e($submit) ?>
-            </button>
-            <a href="<?= e($cancel) ?>" class="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                Annuler
-            </a>
+        <div class="ui-actions">
+            <button type="submit" class="ui-btn"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><?= e($submit) ?></button>
+            <a href="<?= e($cancel) ?>" class="ui-btn ghost">Annuler</a>
         </div>
     </form>
 </section>

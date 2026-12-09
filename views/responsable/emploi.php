@@ -7,11 +7,13 @@
 use App\Helpers\Csrf;
 use App\Models\Conflits;
 
+require_once __DIR__ . '/partials/ui.php';
+
 $ton = [
-    'BROUILLON' => 'bg-gold-100 text-gold-700',
-    'PUBLIE' => 'bg-emerald-50 text-emerald-700',
-    'ARCHIVE' => 'bg-slate-100 text-slate-600',
-][$e['statut']] ?? 'bg-slate-100 text-slate-600';
+    'BROUILLON' => 'wait',
+    'PUBLIE' => 'ok',
+    'ARCHIVE' => 'mute',
+][$e['statut']] ?? 'mute';
 
 $libelle = [
     'BROUILLON' => 'Brouillon',
@@ -29,151 +31,143 @@ $avert = array_values(array_filter(
 ));
 
 $base = 'responsable/emplois/' . $e['id'];
-$bouton = 'inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold';
 $peutPublier = $brouillon && $nbSeances > 0 && !$erreurs;
-$fin = $lundi->modify('+5 days');
-$prec = $lundi->modify('-7 days');
-$suiv = $lundi->modify('+7 days');
+
+$prevus = (int) $bilan['prevus'];
+$programmes = (int) $bilan['programmes'];
+$avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) : 0;
 ?>
 
-<section class="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+<section class="ui-card ui-reveal" style="--i:0">
+    <div class="ui-head" style="margin-bottom:.4rem">
+        <span class="ui-badge gold"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
         <div>
-            <p class="flex flex-wrap items-center gap-3">
-                <span class="rounded-full px-3 py-1 text-xs font-bold <?= e($ton) ?>">
-                    <?= e($libelle) ?>
-                </span>
-                <span class="text-sm text-slate-500">
-                    <?= e($e['libelle_annee']) ?> · <?= e($e['libelle_semestre']) ?>
-                </span>
+            <p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem">
+                <span class="ui-pill <?= e($ton) ?>"><?= e($libelle) ?></span>
+                <span class="ui-sub" style="margin:0"><?= e($e['libelle_annee']) ?> · <?= e($e['libelle_semestre']) ?></span>
             </p>
-
-            <h2 class="mt-2 text-xl font-bold text-navy-900">
-                <?= e($e['libelle_filiere']) ?>
-            </h2>
-
-            <p class="text-sm text-slate-600">
-                <?= e($e['libelle_formation']) ?> · <?= e($e['nom_depart']) ?>
-            </p>
-
-            <p class="mt-1 text-sm text-slate-500">
-                Période du <?= e(date_courte($e['date_debut'])) ?>
-                au <?= e(date_courte($e['date_fin'])) ?>
-
+            <h2 class="ui-title" style="margin-top:.4rem;font-size:1.3rem"><?= e($e['libelle_filiere']) ?></h2>
+            <p class="ui-sub"><?= e($e['libelle_formation']) ?> · <?= e($e['nom_depart']) ?></p>
+            <p class="ui-sub">
+                Période du <?= e(date_courte($e['date_debut'])) ?> au <?= e(date_courte($e['date_fin'])) ?>
                 <?php if (!empty($e['date_publication'])): ?>
                     · publié le <?= e(date('d/m/Y à H:i', strtotime($e['date_publication']))) ?>
                 <?php endif; ?>
-
                 <?php if (!empty($e['createur'])): ?>
                     · créé par <?= e($e['createur']) ?>
                 <?php endif; ?>
             </p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <?php if ($brouillon): ?>
-                <a href="<?= e(url("$base/journee")) ?>"
-                   class="<?= $bouton ?> bg-navy-800 text-white hover:bg-navy-700">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    Programmer une journée
-                </a>
-
-                <a href="<?= e(url("$base/generer")) ?>"
-                   class="<?= $bouton ?> border border-gold-300 bg-gold-50 text-gold-700 hover:bg-gold-100">
-                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                    Génération automatique
-                </a>
-            <?php endif; ?>
-
-            <a href="<?= e(url("$base/apercu")) ?>"
-               class="<?= $bouton ?> border border-slate-300 text-slate-700 hover:bg-slate-50">
-                <i class="fa-solid fa-eye" aria-hidden="true"></i>
-                Aperçu officiel
-            </a>
-
-            <?php if ($brouillon): ?>
-                <form method="post"
-                      action="<?= e(url("$base/publier")) ?>"
-                      data-confirm="Publier cet emploi du temps ? Il deviendra consultable par les étudiants concernés."
-                      data-confirm-label="Publier">
-                    <?= Csrf::field() ?>
-                    <button type="submit"
-                            <?= $peutPublier ? '' : 'disabled title="' . e($nbSeances === 0 ? 'Programmez au moins une séance' : 'Résolvez les conflits bloquants avant de publier') . '"' ?>
-                            class="<?= $bouton ?> bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300">
-                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                        Publier pour les étudiants
-                    </button>
-                </form>
-
-                <form method="post"
-                      action="<?= e(url("$base/supprimer")) ?>"
-                      data-confirm="Supprimer ce brouillon et ses <?= (int) $nbSeances ?> séance(s) ?"
-                      data-confirm-label="Supprimer">
-                    <?= Csrf::field() ?>
-                    <button type="submit" class="<?= $bouton ?> text-rose-700 hover:bg-rose-50">
-                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                        Supprimer
-                    </button>
-                </form>
-
-            <?php elseif ($e['statut'] === 'PUBLIE'): ?>
-                <form method="post"
-                      action="<?= e(url("$base/reviser")) ?>"
-                      data-confirm="Créer un brouillon de révision ? La version publiée restera visible par les étudiants jusqu'à la publication de la nouvelle version."
-                      data-confirm-label="Créer la révision">
-                    <?= Csrf::field() ?>
-                    <button type="submit" class="<?= $bouton ?> bg-gold-400 text-navy-900 hover:bg-gold-300">
-                        <i class="fa-solid fa-code-branch" aria-hidden="true"></i>
-                        Préparer une révision
-                    </button>
-                </form>
-
-                <form method="post"
-                      action="<?= e(url("$base/archiver")) ?>"
-                      data-confirm="Archiver cet emploi du temps ? Il ne sera alors plus proposé aux étudiants."
-                      data-confirm-label="Archiver">
-                    <?= Csrf::field() ?>
-                    <button type="submit" class="<?= $bouton ?> text-rose-700 hover:bg-rose-50">
-                        <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
-                        Archiver
-                    </button>
-                </form>
-            <?php endif; ?>
-        </div>
     </div>
 
-    <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-        <span>Cours programmés :
-            <strong><?= (int) $bilan['programmes'] ?></strong>
-            sur <strong><?= (int) $bilan['prevus'] ?></strong>
-        </span>
-        <span>Restants :
+    <div class="ui-toolbar" style="margin-top:1rem">
+        <?php if ($brouillon): ?>
+            <a href="<?= e(url("$base/journee")) ?>" class="ui-btn">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                Programmer une journée
+            </a>
+
+            <a href="<?= e(url("$base/generer")) ?>" class="ui-btn gold">
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                Génération automatique
+            </a>
+        <?php endif; ?>
+
+        <a href="<?= e(url("$base/apercu")) ?>" class="ui-btn ghost">
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+            Aperçu officiel
+        </a>
+
+        <?php if ($brouillon): ?>
+            <form method="post"
+                  action="<?= e(url("$base/publier")) ?>"
+                  data-confirm="Publier cet emploi du temps ? Il deviendra consultable par les étudiants concernés."
+                  data-confirm-label="Publier">
+                <?= Csrf::field() ?>
+                <button type="submit"
+                        <?= $peutPublier ? '' : 'disabled title="' . e($nbSeances === 0 ? 'Programmez au moins une séance' : 'Résolvez les conflits bloquants avant de publier') . '"' ?>
+                        class="ui-btn green">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    Publier pour les étudiants
+                </button>
+            </form>
+
+            <form method="post"
+                  action="<?= e(url("$base/supprimer")) ?>"
+                  data-confirm="Supprimer ce brouillon et ses <?= (int) $nbSeances ?> séance(s) ?"
+                  data-confirm-label="Supprimer">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ui-btn danger">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                    Supprimer
+                </button>
+            </form>
+
+        <?php elseif ($e['statut'] === 'PUBLIE'): ?>
+            <form method="post"
+                  action="<?= e(url("$base/reviser")) ?>"
+                  data-confirm="Créer un brouillon de révision ? La version publiée restera visible par les étudiants jusqu'à la publication de la nouvelle version."
+                  data-confirm-label="Créer la révision">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ui-btn gold">
+                    <i class="fa-solid fa-code-branch" aria-hidden="true"></i>
+                    Préparer une révision
+                </button>
+            </form>
+
+            <form method="post"
+                  action="<?= e(url("$base/archiver")) ?>"
+                  data-confirm="Archiver cet emploi du temps ? Il ne sera alors plus proposé aux étudiants."
+                  data-confirm-label="Archiver">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ui-btn danger">
+                    <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+                    Archiver
+                </button>
+            </form>
+        <?php endif; ?>
+    </div>
+
+    <div class="ui-mini">
+        <div>
+            <span>Cours programmés</span>
+            <strong><?= $programmes ?> <small style="font-weight:600;color:#64748b">sur <?= $prevus ?></small></strong>
+            <div class="ui-progress" aria-hidden="true"><span style="width:<?= $avancement ?>%"></span></div>
+        </div>
+        <div>
+            <span>Restants</span>
             <strong><?= (int) $bilan['restants'] ?></strong>
-        </span>
-        <span>Public concerné :
-            <strong>Étudiants de <?= e($e['libelle_filiere']) ?></strong>
-        </span>
+        </div>
+        <div>
+            <span>Public concerné</span>
+            <strong style="font-size:.95rem">Étudiants de <?= e($e['libelle_filiere']) ?></strong>
+        </div>
     </div>
 </section>
 
-<section class="mb-5 rounded-2xl border bg-white p-5 shadow-sm <?= $erreurs ? 'border-rose-300' : 'border-slate-200' ?>"
-         aria-label="Contrôle des conflits">
-    <h3 class="mb-3 font-bold text-navy-900">Vérification avant publication</h3>
+<!--section class="ui-card <?= $erreurs ? 'danger' : '' ?> ui-reveal" style="--i:1" aria-label="Contrôle des conflits">
+    <div class="ui-head" style="margin-bottom:.8rem">
+        <span class="ui-badge <?= $erreurs ? 'rose' : 'green' ?>"><i class="fa-solid <?= $erreurs ? 'fa-triangle-exclamation' : 'fa-circle-check' ?>" aria-hidden="true"></i></span>
+        <div>
+            <h3 class="ui-title">Vérification avant publication</h3>
+            <p class="ui-sub">Conflits de salles, d'enseignants et de créneaux.</p>
+        </div>
+    </div>
 
     <?php if (!$conflits): ?>
-        <p class="flex items-center gap-3 text-sm font-semibold text-emerald-700">
-            <i class="fa-solid fa-circle-check text-lg" aria-hidden="true"></i>
-            <?= $nbSeances
+        <p class="ui-alert ok" style="margin:0">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <span><?= $nbSeances
                 ? 'Aucun conflit détecté sur les ' . (int) $nbSeances . ' séance(s).'
-                : 'Aucune séance programmée pour le moment.' ?>
+                : 'Aucune séance programmée pour le moment.' ?></span>
         </p>
     <?php else: ?>
         <?php if ($erreurs): ?>
-            <p class="mb-2 flex items-center gap-2 text-sm font-bold text-rose-700">
+            <p class="ui-alert err" style="margin-bottom:.4rem">
                 <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
-                <?= count($erreurs) ?> conflit(s) bloquant(s) : la publication est désactivée.
+                <strong><?= count($erreurs) ?> conflit(s) bloquant(s) : la publication est désactivée.</strong>
             </p>
-            <ul class="mb-3 list-disc space-y-1 pl-6 text-sm text-rose-800">
+            <ul class="ui-list err">
                 <?php foreach ($erreurs as $m): ?>
                     <li><?= e($m['message']) ?></li>
                 <?php endforeach; ?>
@@ -181,34 +175,32 @@ $suiv = $lundi->modify('+7 days');
         <?php endif; ?>
 
         <?php if ($avert): ?>
-            <p class="mb-2 flex items-center gap-2 text-sm font-bold text-gold-700">
+            <p class="ui-alert warn" style="margin-bottom:.4rem">
                 <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                <?= count($avert) ?> avertissement(s) à vérifier.
+                <strong><?= count($avert) ?> avertissement(s) à vérifier.</strong>
             </p>
-            <ul class="list-disc space-y-1 pl-6 text-sm text-gold-700">
+            <ul class="ui-list warn" style="margin-bottom:0">
                 <?php foreach ($avert as $m): ?>
                     <li><?= e($m['message']) ?></li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
     <?php endif; ?>
-</section>
+</section-->
 
-<section class="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<section class="ui-card ui-reveal" style="--i:2">
+    <div class="ui-head">
+        <span class="ui-badge"><i class="fa-solid fa-table-cells" aria-hidden="true"></i></span>
         <div>
-            <h3 class="font-bold text-navy-900">
-                Grille hebdomadaire
-            </h3>
-            <p class="text-sm text-slate-500">
+            <h3 class="ui-title">Grille hebdomadaire</h3>
+            <p class="ui-sub">
                 Valable sur toute la période, du <?= e(date_courte($e['date_debut'])) ?>
                 au <?= e(date_courte($e['date_fin'])) ?>
             </p>
         </div>
-
     </div>
 
-    <div class="scroll-thin overflow-x-auto">
+    <div class="scroll-thin overflow-x-auto" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
         <?php
             $ajoutUrl = $brouillon ? url("$base/journee") : null;
             require VIEW_PATH . '/responsable/partials/grille.php';
@@ -216,10 +208,8 @@ $suiv = $lundi->modify('+7 days');
     </div>
 </section>
 
-<section class="mt-8">
-    <h3 class="mb-3 font-bold text-navy-900">
-        Toutes les séances (<?= (int) $nbSeances ?>)
-    </h3>
+<section class="ui-reveal" style="--i:3">
+    <h3 class="ui-section-title">Toutes les séances (<?= (int) $nbSeances ?>)</h3>
     <?php
         $columns = [
             ['jour', 'Jour', 'text'],

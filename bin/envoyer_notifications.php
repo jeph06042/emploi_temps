@@ -4,6 +4,13 @@
  * À planifier chaque minute (cron ou Planificateur de tâches Windows) :
  *     php bin/envoyer_notifications.php
  * Un verrou empêche deux exécutions simultanées.
+ *
+ * Modifications par rapport à la version précédente :
+ *  - journalisation de chaque message (OK / ECHEC) avec l'erreur exacte, visible dans storage\worker.log ;
+ *  - les e-mails d'un lot partent AVANT les WhatsApp (chaque WhatsApp fait une pause de 4 à 6 s) ;
+ *  - une erreur au démarrage (config, base de données) est affichée au lieu de disparaître en silence ;
+ *  - le verrou MySQL est pris dans le try : il est toujours libéré ;
+ *  - canal inconnu : échec explicite au lieu d'un envoi WhatsApp par défaut.
  */
 declare(strict_types=1);
 
@@ -32,11 +39,25 @@ use App\Config\Database;
 use App\Helpers\Messagerie;
 use App\Models\Envoi;
 
-Config::load($racine . '/app/config');
-date_default_timezone_set((string) Config::get('app.timezone', 'Africa/Douala'));
+/** Une ligne de log horodatée sur la sortie standard (redirigée vers storage\worker.log par la tâche planifiée). */
+function journaliser(string $message): void
+{
+    echo '[' . date('Y-m-d H:i:s') . '] ' . $message . PHP_EOL;
+}
 
-if ((int) Database::val('SELECT GET_LOCK(?, 0)', ['edt_envoi']) !== 1) {
-    exit(0); // une autre exécution est en cours
+$verrouPris = false;
+
+try {
+    Config::load($racine . '/app/config');
+    date_default_timezone_set((string) Config::get('app.timezone', 'Africa/Douala'));
+
+    if ((int) Database::val('SELECT GET_LOCK(?, 0)', ['edt_envoi']) !== 1) {
+        exit(0); // une autre exécution est en cours
+    }
+    $verrouPris = true;
+} catch (Throwable $e) {
+    journaliser('ERREUR AU DÉMARRAGE : ' . $e->getMessage());
+    exit(1);
 }
 
 $debut   = time();
@@ -48,11 +69,21 @@ $echecs  = 0;
 
 try {
     try {
-        $n = Envoi::resumeJournal();
-        if ($n > 0) {
-            echo date('c') . " journal : $n ligne(s) résumée(s) pour les administrateurs\n";
+        $r = Envoi::diffuserReponses();
+        if ($r > 0) {
+            journaliser("réponses de disponibilité : $r mise(s) en file");
         }
     } catch (Throwable $e) {
+        journaliser('ERREUR diffusion des réponses : ' . $e->getMessage());
+        error_log('Diffusion des réponses : ' . $e->getMessage());
+    }
+    try {
+        $n = Envoi::resumeJournal();
+        if ($n > 0) {
+            journaliser("journal : $n ligne(s) résumée(s) pour les administrateurs");
+        }
+    } catch (Throwable $e) {
+        journaliser('ERREUR résumé du journal : ' . $e->getMessage());
         error_log('Résumé du journal : ' . $e->getMessage());
     }
 
@@ -62,32 +93,54 @@ try {
         if (!$lot) {
             break;
         }
+
+        // Curseur = plus grand id du lot. Si le budget de temps coupe l'exécution, les messages
+        // non traités restent EN_ATTENTE et seront repris à la minute suivante (le curseur repart de 0).
+        $dernier = max(array_map(static fn(array $m): int => (int) $m['id_envoi'], $lot));
+
+        // E-mails d'abord, WhatsApp ensuite (tri stable : l'ordre d'id est conservé dans chaque canal).
+        usort($lot, static fn(array $a, array $b): int => ($a['canal'] === 'EMAIL' ? 0 : 1) <=> ($b['canal'] === 'EMAIL' ? 0 : 1));
+
         foreach ($lot as $m) {
             if (time() - $debut >= $budget) {
                 break 2;
             }
-            $dernier = (int) $m['id_envoi'];
+            $id = (int) $m['id_envoi'];
             try {
                 if ($m['canal'] === 'EMAIL') {
                     Messagerie::email($m['destinataire'], $m['sujet'], $m['corps']);
                     usleep(300000);
-                } else {
+                } elseif ($m['canal'] === 'WHATSAPP') {
                     Messagerie::whatsapp($m['destinataire'], $m['corps']);
                     sleep(max(1, $pauseWa) + random_int(0, 2)); // cadence « humaine » : limite le risque de blocage du numéro
+                } else {
+                    throw new RuntimeException('Canal inconnu : ' . $m['canal']);
                 }
-                Envoi::marquerEnvoye($dernier);
+                Envoi::marquerEnvoye($id);
                 $envoyes++;
+                journaliser("OK     #$id {$m['canal']} -> {$m['destinataire']}");
             } catch (Throwable $e) {
-                Envoi::marquerEchec($dernier, $e->getMessage(), $maxTent);
+                Envoi::marquerEchec($id, $e->getMessage(), $maxTent);
                 $echecs++;
-                error_log("Envoi #$dernier ({$m['canal']}) : " . $e->getMessage());
+                journaliser("ECHEC  #$id {$m['canal']} -> {$m['destinataire']} : " . $e->getMessage());
+                error_log("Envoi #$id ({$m['canal']}) : " . $e->getMessage());
             }
         }
     }
+} catch (Throwable $e) {
+    journaliser('ERREUR FATALE : ' . $e->getMessage());
+    error_log('Envoi des notifications : ' . $e->getMessage());
+    exit(1);
 } finally {
-    Database::val('SELECT RELEASE_LOCK(?)', ['edt_envoi']);
+    if ($verrouPris) {
+        try {
+            Database::val('SELECT RELEASE_LOCK(?)', ['edt_envoi']);
+        } catch (Throwable $e) {
+            // le verrou MySQL est de toute façon libéré à la fermeture de la connexion
+        }
+    }
 }
 
 if ($envoyes || $echecs) {
-    echo date('c') . " envoyés : $envoyes, échecs : $echecs\n";
+    journaliser("terminé : $envoyes envoyé(s), $echecs échec(s)");
 }

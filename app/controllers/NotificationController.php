@@ -46,6 +46,17 @@ final class NotificationController extends BaseController
         redirect("$espace/notifications" . $this->requeteConservee());
     }
 
+    /** Clic sur une notification : marquée lue, puis redirection vers la page concernée. */
+    public function ouvrir(array $p): void
+    {
+        $espace = $this->espace($p);
+        $lien = Notification::ouvrir((int) Auth::id(), (int) $p['id']);
+        if ($lien === null) {
+            abort(404);
+        }
+        redirect($lien !== '' ? $lien : "$espace/notifications");
+    }
+
     public function toutesLues(array $p): void
     {
         $espace = $this->espace($p);

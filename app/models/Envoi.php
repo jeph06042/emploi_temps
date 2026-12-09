@@ -138,12 +138,27 @@ final class Envoi
 
         $sujet = "Journal d'activité : $total nouvelle(s) action(s)";
         Database::transaction(function () use ($admins, $sujet, $texte, $total, $maxId): void {
-            Notification::notifier($admins, 'JOURNAL', $sujet, "$total nouvelle(s) action(s) enregistrée(s) dans le journal. Consultez le journal d'activité.");
+            Notification::notifier($admins, 'JOURNAL', $sujet, "$total nouvelle(s) action(s) enregistrée(s) dans le journal. Cliquez pour consulter le journal d'activité.", null, 'admin/journal');
             self::diffuser('journal', $admins, $sujet,
                 "Bonjour {prenom},\n\n$total nouvelle(s) action(s) dans le journal d'activité :\n\n$texte\nJournal complet : " . self::url('admin/journal') . "\n\n— EDT Universitaire");
             Database::exec('UPDATE suivi_journal_envoi SET dernier_id_journal = ? WHERE id = 1', [$maxId]);
         });
         return $total;
+    }
+
+    /**
+     * Notifications créées directement en base (déclencheur « un enseignant a déclaré sa disponibilité », diffusee = 0) :
+     * le script planifié leur ajoute l'e-mail et le WhatsApp du responsable. Appelé par bin/envoyer_notifications.php.
+     */
+    public static function diffuserReponses(): int
+    {
+        $rows = Database::all('SELECT id_notification, id_utilisateur, titre, message, lien FROM notification WHERE diffusee = 0 ORDER BY id_notification LIMIT 100');
+        foreach ($rows as $r) {
+            self::diffuser('reponse_dispo', [(int) $r['id_utilisateur']], $r['titre'],
+                "Bonjour {prenom},\n\n{$r['message']}\n\nConsultez : " . self::url((string) $r['lien']) . "\n\n— EDT Universitaire");
+            Database::exec('UPDATE notification SET diffusee = 1 WHERE id_notification = ?', [$r['id_notification']]);
+        }
+        return count($rows);
     }
 
     /** Messages à envoyer (id croissants, après $apresId), sur les canaux activés uniquement. */

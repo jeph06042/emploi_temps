@@ -16,6 +16,7 @@ use App\Controllers\SeancePlanningController;
 use App\Controllers\NotificationController;
 use App\Controllers\UtilisateurController;
 use App\Helpers\Router;
+use App\Controllers\DisponibiliteController;
 use App\Controllers\EspaceEnseignantController;
 
 return static function (Router $r): void {
@@ -93,7 +94,8 @@ return static function (Router $r): void {
     $r->post('/responsable/seances/{id}',                   [SeancePlanningController::class, 'update'], $resp);
     $r->post('/responsable/seances/{id}/supprimer',         [SeancePlanningController::class, 'supprimer'], $resp);
 
-    $r->get('/responsable/disponibilites',                  [ConsultationController::class, 'disponibilites'], $resp);
+    $r->get('/responsable/disponibilites',                  [DisponibiliteController::class, 'index'], $resp);
+    $r->post('/responsable/disponibilites/demande',         [DisponibiliteController::class, 'demande'], $resp);
     $r->get('/responsable/cours',                           [ConsultationController::class, 'cours'], $resp);
     $r->get('/responsable/salles',                          [ConsultationController::class, 'salles'], $resp);
     $r->get('/responsable/structure',                       [ConsultationController::class, 'structure'], $resp);
@@ -123,6 +125,7 @@ return static function (Router $r): void {
         $r->get("/$espace/notifications",                  [NotificationController::class, 'index'], $o);
         $r->post("/$espace/notifications/toutes-lues",     [NotificationController::class, 'toutesLues'], $o);
         $r->post("/$espace/notifications/{id}/lue",        [NotificationController::class, 'lue'], $o);
+        $r->post("/$espace/notifications/{id}/ouvrir",     [NotificationController::class, 'ouvrir'], $o);
     }
     $r->get('/notifications/compteur',                     [NotificationController::class, 'compteur']);
 };
