@@ -1,10 +1,84 @@
-<section class="mb-5 rounded-2xl bg-navy-800 p-5 text-white sm:p-7">
-  <p class="text-xs font-bold uppercase tracking-wider text-gold-300">Espace étudiant</p><h2 class="mt-1 text-2xl font-bold">Mon emploi du temps</h2>
-  <p class="mt-2 text-sm text-navy-100"><?= e($profil['libelle_formation']) ?> · <?= e($profil['libelle_filiere']) ?> · S<?= (int)$profil['numero_semestre'] ?></p>
-  <?php if ($emploi): ?><p class="mt-2 text-xs text-navy-200">Période : <?= e(date('d/m/Y', strtotime($emploi['date_debut']))) ?> au <?= e(date('d/m/Y', strtotime($emploi['date_fin']))) ?> · <?= e($emploi['libelle_annee']) ?></p><?php endif; ?>
+<?php
+/** @var array $profil @var ?array $emploi @var array $seances */
+$joursLib = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
+$aujourdhui = date('Y-m-d');
+$maintenant = time();
+$prochaine  = null;
+$joursUtil  = [];
+foreach ($seances ?: [] as $s) {
+    $joursUtil[(int) date('N', strtotime($s['date_seance']))] = true;
+    $fin = strtotime($s['date_seance'] . ' ' . $s['heure_fin']);
+    $deb = strtotime($s['date_seance'] . ' ' . $s['heure_debut']);
+    if ($fin !== false && $deb !== false && $fin >= $maintenant && ($prochaine === null || $deb < $prochaine['_deb'])) {
+        $prochaine = $s + ['_deb' => $deb];
+    }
+}
+ksort($joursUtil);
+?>
+<section class="ui-hero" data-reveal>
+  <p class="ui-hero-kicker">Espace étudiant</p>
+  <h2>Mon emploi du temps</h2>
+  <div class="ui-chips">
+    <span class="ui-chip"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><?= e($profil['libelle_formation']) ?></span>
+    <span class="ui-chip"><i class="fa-solid fa-sitemap" aria-hidden="true"></i><?= e($profil['libelle_filiere']) ?></span>
+    <span class="ui-chip"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>S<?= (int) $profil['numero_semestre'] ?></span>
+    <?php if ($emploi): ?><span class="ui-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i><?= e(date('d/m/Y', strtotime($emploi['date_debut']))) ?> → <?= e(date('d/m/Y', strtotime($emploi['date_fin']))) ?> · <?= e($emploi['libelle_annee']) ?></span><?php endif; ?>
+  </div>
 </section>
-<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-<?php if (!$emploi): ?><p class="p-8 text-center text-sm text-slate-500">Aucun emploi du temps n'est actuellement publié pour votre filière et votre semestre.</p>
-<?php elseif (!$seances): ?><p class="p-8 text-center text-sm text-slate-500">L'emploi du temps publié ne contient aucune séance.</p>
-<?php else: ?><div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-4">Date</th><th class="p-4">Horaire</th><th class="p-4">Code</th><th class="p-4">Cours</th><th class="p-4">Type</th><th class="p-4">Salle</th><th class="p-4">Enseignant(s)</th></tr></thead><tbody>
-<?php foreach ($seances as $s): ?><tr class="border-t border-slate-100 hover:bg-slate-50"><td class="whitespace-nowrap p-4 font-semibold"><?= e(date('d/m/Y', strtotime($s['date_seance']))) ?></td><td class="whitespace-nowrap p-4"><?= e(substr($s['heure_debut'],0,5)) ?>–<?= e(substr($s['heure_fin'],0,5)) ?></td><td class="p-4 font-bold text-navy-800"><?= e($s['code_cours']) ?></td><td class="p-4"><?= e($s['libelle_cours']) ?></td><td class="p-4"><span class="rounded bg-slate-100 px-2 py-1 text-xs font-semibold"><?= e($s['type_seance']) ?></span></td><td class="p-4"><?= e($s['libelle_salle']) ?></td><td class="p-4"><?= e($s['enseignants'] ?: '—') ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
+
+<?php if (!$emploi): ?>
+  <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i></span><strong>Aucune publication</strong>Aucun emploi du temps n'est actuellement publié pour votre filière et votre semestre.</div></section>
+<?php elseif (!$seances): ?>
+  <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-regular fa-calendar" aria-hidden="true"></i></span><strong>Emploi du temps vide</strong>L'emploi du temps publié ne contient aucune séance.</div></section>
+<?php else: ?>
+
+  <?php if ($prochaine): ?>
+    <section class="ui-next" data-reveal aria-label="Prochaine séance">
+      <span class="ui-badge" style="width:3rem;height:3rem"><i class="fa-solid fa-forward-step" aria-hidden="true"></i></span>
+      <div style="min-width:0">
+        <p class="k" style="margin:0"><?= $prochaine['date_seance'] === $aujourdhui ? "Prochaine séance · aujourd'hui" : 'Prochaine séance' ?></p>
+        <h3><?= e($prochaine['code_cours']) ?> · <?= e($prochaine['libelle_cours']) ?></h3>
+        <p style="margin:.2rem 0 0;font-size:.85rem;font-weight:600"><i class="fa-solid fa-door-open" aria-hidden="true"></i> <?= e($prochaine['libelle_salle']) ?><?= !empty($prochaine['enseignants']) ? ' · ' . e($prochaine['enseignants']) : '' ?></p>
+      </div>
+      <div class="when"><small><?= e($joursLib[(int) date('N', strtotime($prochaine['date_seance']))]) ?> <?= e(date('d/m/Y', strtotime($prochaine['date_seance']))) ?></small><?= e(substr($prochaine['heure_debut'], 0, 5)) ?> – <?= e(substr($prochaine['heure_fin'], 0, 5)) ?></div>
+    </section>
+  <?php endif; ?>
+
+  <div data-filter-scope>
+    <div class="ui-bar">
+      <label class="ui-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" data-filter-input placeholder="Rechercher un cours, une salle, un enseignant…" aria-label="Rechercher dans l'emploi du temps">
+        <button type="button" data-filter-clear hidden aria-label="Effacer la recherche"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </label>
+      <span class="ui-count" data-filter-count aria-live="polite"></span>
+    </div>
+    <div class="ui-chips-bar" style="margin-bottom:1rem" role="group" aria-label="Filtrer par jour">
+      <button type="button" class="ui-chipbtn is-on" data-filter-chip="jour" data-value="" aria-pressed="true">Tous les jours</button>
+      <?php foreach ($joursUtil as $n => $_): ?>
+        <button type="button" class="ui-chipbtn" data-filter-chip="jour" data-value="<?= (int) $n ?>" aria-pressed="false"><?= e($joursLib[$n]) ?></button>
+      <?php endforeach; ?>
+    </div>
+
+    <section class="ui-card flush" data-reveal>
+      <div class="ui-scroll">
+        <table class="ui-table">
+          <thead><tr><th>Date</th><th>Horaire</th><th>Code</th><th>Cours</th><th>Type</th><th>Salle</th><th>Enseignant(s)</th></tr></thead>
+          <tbody>
+          <?php foreach ($seances as $s): $est = $s['date_seance'] === $aujourdhui; ?>
+            <tr data-filter-row data-jour="<?= (int) date('N', strtotime($s['date_seance'])) ?>" <?= $est ? 'class="is-today"' : '' ?>>
+              <td class="main" data-label="Date"><?= e($joursLib[(int) date('N', strtotime($s['date_seance']))]) ?> <small style="display:inline;margin-left:.3rem"><?= e(date('d/m/Y', strtotime($s['date_seance']))) ?></small><?= $est ? ' <span class="ui-pill wait" style="margin-left:.4rem">Aujourd\'hui</span>' : '' ?></td>
+              <td data-label="Horaire" style="white-space:nowrap"><?= e(substr($s['heure_debut'], 0, 5)) ?>–<?= e(substr($s['heure_fin'], 0, 5)) ?></td>
+              <td data-label="Code"><span class="ui-code"><?= e($s['code_cours']) ?></span></td>
+              <td data-label="Cours"><?= e($s['libelle_cours']) ?></td>
+              <td data-label="Type"><span class="ui-pill navy"><?= e($s['type_seance']) ?></span></td>
+              <td data-label="Salle"><?= e($s['libelle_salle']) ?></td>
+              <td data-label="Enseignant(s)"><?= e($s['enseignants'] ?: '—') ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-void" data-filter-empty hidden><span class="ic"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i></span><strong>Aucun résultat</strong>Aucune séance ne correspond à votre recherche.</div>
+    </section>
+  </div>
+<?php endif; ?>

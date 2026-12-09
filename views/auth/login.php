@@ -3,74 +3,86 @@ use App\Config\Config;
 use App\Helpers\Csrf;
 $inst = Config::get('app.institution');
 ?>
-<div class="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+<div class="auth-wrap">
 
   <!-- Panneau institutionnel -->
-  <section class="relative hidden overflow-hidden bg-navy-900 text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
-    <div class="absolute inset-0 opacity-[0.07]" aria-hidden="true"
-         style="background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px); background-size: 72px 56px;"></div>
-    <div class="relative flex items-center gap-4">
-      <img src="<?= e(asset('images/favicon.svg')) ?>" alt="" class="h-14 w-14">
+  <section class="auth-art" aria-label="Présentation">
+    <div class="auth-grid" aria-hidden="true"></div>
+
+    <div class="flex items-center gap-4">
+      <img src="<?= e(asset('images/favicon.svg')) ?>" alt="" style="width:3.4rem;height:3.4rem;filter:drop-shadow(0 0 16px rgba(250,204,21,.6))">
       <div class="leading-tight">
         <p class="text-lg font-bold"><?= e($inst['sigle']) ?></p>
-        <p class="text-sm text-navy-200"><?= e($inst['universite']) ?></p>
+        <p class="text-sm" style="color:#b3c5e3"><?= e($inst['universite']) ?></p>
       </div>
     </div>
 
-    <div class="relative max-w-lg">
-      <p class="mb-3 text-sm font-semibold text-gold-300"><?= e($inst['pays']) ?> · <?= e($inst['devise']) ?></p>
-      <h1 class="text-4xl font-extrabold leading-tight">Les emplois du temps, sans conflit de salle ni d'enseignant.</h1>
-      <p class="mt-5 text-navy-200">Planifiez, vérifiez et publiez les emplois du temps de chaque filière. Les étudiants sont prévenus dès la publication.</p>
+    <div style="max-width:32rem">
+      <p class="mb-3 text-sm font-semibold ui-shine-text" style="display:inline-block"><?= e($inst['pays']) ?> · <?= e($inst['devise']) ?></p>
+      <h1>Les emplois du temps, <span class="ui-shine-text">sans conflit</span> de salle ni d'enseignant.</h1>
+      <p class="mt-5" style="color:#b3c5e3;line-height:1.6">Planifiez, vérifiez et publiez les emplois du temps de chaque filière. Les étudiants sont prévenus dès la publication.</p>
+      <ul class="auth-points">
+        <li><span class="ic"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>Détection automatique des conflits</li>
+        <li><span class="ic"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>Notifications dès la publication</li>
+        <li><span class="ic"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></span>Consultable partout, sur téléphone comme sur ordinateur</li>
+      </ul>
     </div>
 
-    <p class="relative text-xs text-navy-300"><?= e($inst['ecole']) ?></p>
+    <div class="auth-mock" aria-hidden="true">
+      <div>Lundi · 07H30-09H30<small>Exemple de séance</small></div>
+      <div>Mardi · 09H45-11H30<small>Aucun conflit détecté</small></div>
+      <div>Jeudi · 12H00-14H00<small>Emploi du temps publié</small></div>
+    </div>
+
+    <p class="text-xs" style="color:#86a1cf"><?= e($inst['ecole']) ?></p>
   </section>
 
   <!-- Formulaire -->
-  <section class="flex items-center justify-center px-6 py-12">
-    <div class="w-full max-w-md">
-      <div class="mb-8 flex items-center gap-3 lg:hidden">
-        <img src="<?= e(asset('images/favicon.svg')) ?>" alt="" class="h-11 w-11">
-        <p class="font-bold text-navy-900"><?= e(Config::get('app.name')) ?></p>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="<?= e(asset('images/favicon.svg')) ?>" alt="">
+        <div class="leading-tight">
+          <p class="font-bold text-navy-900"><?= e(Config::get('app.name')) ?></p>
+          <p class="text-xs text-slate-500"><?= e($inst['sigle']) ?> · <?= e($inst['universite']) ?></p>
+        </div>
       </div>
 
-      <h2 class="text-2xl font-bold text-navy-900">Connexion</h2>
-      <p class="mt-1 mb-6 text-sm text-slate-500">Utilisez l'identifiant fourni par l'administration.</p>
+      <h2 style="margin:0;font-size:1.7rem;font-weight:800;color:#0f1f4d">Connexion</h2>
+      <p class="ui-sub" style="margin:.35rem 0 1.5rem">Utilisez l'identifiant fourni par l'administration.</p>
 
       <?php require VIEW_PATH . '/layouts/partials/flash.php'; ?>
 
-      <form method="post" action="<?= e(url('login')) ?>" data-validate novalidate class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <form method="post" action="<?= e(url('login')) ?>" data-validate data-loading novalidate class="auth-form ui-form">
         <?= Csrf::field() ?>
 
-        <div>
-          <label for="identifiant" class="mb-1.5 block text-sm font-semibold text-navy-900">Identifiant ou adresse e-mail</label>
-          <div class="relative">
-            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+        <div class="ui-field" data-field>
+          <label for="identifiant" class="ui-label">Identifiant ou adresse e-mail</label>
+          <div class="ui-iconfield">
+            <i class="fa-solid fa-user lead" aria-hidden="true"></i>
             <input id="identifiant" name="identifiant" type="text" required autocomplete="username" autofocus maxlength="150"
-                   value="<?= old('identifiant') ?>"
-                   class="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-navy-500 focus:ring-2 focus:ring-gold-300">
+                   value="<?= old('identifiant') ?>" class="ui-input">
           </div>
-          <p data-error-for="identifiant" class="mt-1 hidden text-xs text-rose-600">Saisissez votre identifiant.</p>
+          <p data-error-for="identifiant" class="ui-err hidden">Saisissez votre identifiant.</p>
         </div>
 
-        <div>
-          <label for="mot_de_passe" class="mb-1.5 block text-sm font-semibold text-navy-900">Mot de passe</label>
-          <div class="relative">
-            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-            <input id="mot_de_passe" name="mot_de_passe" type="password" required autocomplete="current-password" maxlength="200"
-                   class="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-11 text-sm focus:border-navy-500 focus:ring-2 focus:ring-gold-300">
-            <button type="button" data-toggle-password="mot_de_passe" aria-label="Afficher le mot de passe"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-2 text-slate-400 hover:text-navy-700"><i class="fa-solid fa-eye"></i></button>
+        <div class="ui-field" data-field>
+          <label for="mot_de_passe" class="ui-label">Mot de passe</label>
+          <div class="ui-iconfield">
+            <i class="fa-solid fa-lock lead" aria-hidden="true"></i>
+            <input id="mot_de_passe" name="mot_de_passe" type="password" required autocomplete="current-password" maxlength="200" class="ui-input pr">
+            <button type="button" class="eye" data-toggle-password="mot_de_passe" aria-label="Afficher le mot de passe"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
           </div>
-          <p data-error-for="mot_de_passe" class="mt-1 hidden text-xs text-rose-600">Saisissez votre mot de passe.</p>
+          <p class="ui-hint-caps" data-caps hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i>Verrouillage majuscules activé</p>
+          <p data-error-for="mot_de_passe" class="ui-err hidden">Saisissez votre mot de passe.</p>
         </div>
 
-        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-lg bg-navy-800 px-4 py-3 text-sm font-bold text-white transition hover:bg-navy-700 focus-visible:ring-2 focus-visible:ring-gold-400">
+        <button type="submit" class="ui-btn gold" style="width:100%;padding:.9rem 1.25rem">
           <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>Se connecter
         </button>
       </form>
 
-      <p class="mt-6 text-center text-xs text-slate-500">Mot de passe oublié ? Demandez une réinitialisation à l'administrateur.</p>
+      <p class="ui-hint" style="margin-top:1.5rem;text-align:center">Mot de passe oublié ? Demandez une réinitialisation à l'administrateur.</p>
     </div>
   </section>
 </div>

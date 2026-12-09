@@ -14,15 +14,12 @@ $filters      = $filters ?? [];
 $filterValues = $filterValues ?? [];
 
 $pastille = static fn (string $texte, string $ton): string =>
-    '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ' . [
-        'navy' => 'bg-navy-50 text-navy-700', 'green' => 'bg-emerald-50 text-emerald-700', 'rose' => 'bg-rose-50 text-rose-700',
-        'gold' => 'bg-gold-100 text-gold-700', 'slate' => 'bg-slate-100 text-slate-600',
-    ][$ton] . '">' . e($texte) . '</span>';
+    '<span class="ui-pill ' . (in_array($ton, ['navy', 'green', 'rose', 'gold', 'slate'], true) ? $ton : 'navy') . '">' . e($texte) . '</span>';
 
 $cellule = static function (array $col, array $ligne) use ($pastille): string {
     [$cle, , $type] = $col;
     $v = $ligne[$cle] ?? null;
-    $vide = '<span class="text-slate-400">—</span>';
+    $vide = '<span style="color:#94a3b8">—</span>';
     switch ($type) {
         case 'date':     return $v ? e(date_courte((string) $v)) : $vide;
         case 'datetime': return $v ? e(date('d/m/Y H:i', strtotime((string) $v))) : $vide;
@@ -34,7 +31,7 @@ $cellule = static function (array $col, array $ligne) use ($pastille): string {
             if ($v === null || $v === '') {
                 return $vide;
             }
-            return '<div class="flex flex-wrap gap-1">' . implode('', array_map(
+            return '<div class="ui-pills">' . implode('', array_map(
                 fn ($b) => $pastille(Compte::ROLES[$b] ?? $b, $b === 'RESPONSABLE' ? 'gold' : 'navy'),
                 explode(',', (string) $v)
             )) . '</div>';
@@ -43,100 +40,104 @@ $cellule = static function (array $col, array $ligne) use ($pastille): string {
                 return $vide;
             }
             $joli = json_encode(json_decode((string) $v, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            return '<details class="max-w-xs"><summary class="cursor-pointer text-xs font-semibold text-navy-600">Voir</summary>'
-                 . '<pre class="mt-1 max-h-40 overflow-auto rounded bg-slate-50 p-2 text-[11px] leading-snug text-slate-700">' . e($joli ?: $v) . '</pre></details>';
+            return '<details style="max-width:20rem"><summary class="ui-link" style="cursor:pointer;font-size:.8rem">Voir</summary>'
+                 . '<pre style="margin:.4rem 0 0;max-height:10rem;overflow:auto;padding:.6rem;border-radius:.7rem;background:#f8fafc;font-size:.7rem;line-height:1.4;color:#334155;text-align:left">' . e($joli ?: $v) . '</pre></details>';
         default:
             return $v === null || $v === '' ? $vide : e((string) $v);
     }
 };
 
-$tons = [
-    'navy' => 'text-navy-700 hover:bg-navy-50', 'rose' => 'text-rose-700 hover:bg-rose-50',
-    'green' => 'text-emerald-700 hover:bg-emerald-50', 'gold' => 'text-gold-700 hover:bg-gold-50',
-];
+$tons = ['navy' => '', 'rose' => 'rose', 'green' => 'green', 'gold' => 'gold'];
 $debut = $total > 0 ? ($page - 1) * $perPage + 1 : 0;
 $fin   = min($total, $page * $perPage);
 $pages = (int) ceil($total / max(1, $perPage));
 ?>
-<section class="mb-5 flex flex-wrap items-start justify-between gap-4">
-  <div class="max-w-2xl">
-    <p class="text-sm text-slate-600"><?= e($subtitle ?? '') ?></p>
-    <?php if ($note): ?><p class="mt-2 flex items-start gap-2 text-xs text-slate-500"><i class="fa-solid fa-circle-info mt-0.5 text-navy-400" aria-hidden="true"></i><?= e($note) ?></p><?php endif; ?>
+<section class="ui-bar" style="align-items:flex-start;justify-content:space-between" data-reveal>
+  <div style="max-width:42rem">
+    <p class="ui-sub" style="margin:0;font-size:.95rem"><?= e($subtitle ?? '') ?></p>
+    <?php if ($note): ?><p class="ui-hint" style="display:flex;gap:.5rem"><i class="fa-solid fa-circle-info" style="margin-top:.15rem;color:#5a7bb8" aria-hidden="true"></i><?= e($note) ?></p><?php endif; ?>
   </div>
   <?php if (!empty($createUrl)): ?>
-    <a href="<?= e($createUrl) ?>" class="inline-flex items-center gap-2 rounded-lg bg-navy-800 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-navy-700">
-      <i class="fa-solid fa-plus" aria-hidden="true"></i><?= e($createLabel) ?>
-    </a>
+    <a href="<?= e($createUrl) ?>" class="ui-btn gold"><i class="fa-solid fa-plus" aria-hidden="true"></i><?= e($createLabel) ?></a>
   <?php endif; ?>
 </section>
 
 <?php if ($filters): ?>
-  <form method="get" action="<?= e(url(ltrim(request_path(), '/'))) ?>" class="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <form method="get" action="<?= e(url(ltrim(request_path(), '/'))) ?>" class="ui-card ui-formwrap" data-reveal>
+    <div class="ui-grid" style="grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));align-items:end">
       <?php foreach ($filters as $nom => $def): ?><?= Form::filtre($nom, $def, $filterValues) ?><?php endforeach; ?>
-      <div class="flex gap-2">
-        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-700"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Filtrer</button>
-        <a href="<?= e(url(ltrim(request_path(), '/'))) ?>" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Effacer</a>
+      <div class="ui-actions">
+        <button type="submit" class="ui-btn"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Filtrer</button>
+        <a href="<?= e(url(ltrim(request_path(), '/'))) ?>" class="ui-btn ghost">Effacer</a>
       </div>
     </div>
   </form>
 <?php endif; ?>
 
-<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-  <?php if (!$rows): ?>
-    <div class="px-6 py-14 text-center">
-      <span class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-navy-50 text-navy-500"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
-      <p class="text-sm text-slate-600"><?= e($empty ?? 'Aucun résultat.') ?></p>
+<div data-filter-scope>
+  <?php if ($rows): ?>
+    <div class="ui-bar">
+      <label class="ui-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" data-filter-input placeholder="Filtrer les lignes affichées…" aria-label="Filtrer les lignes affichées sur cette page">
+        <button type="button" data-filter-clear hidden aria-label="Effacer la recherche"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </label>
+      <span class="ui-count" data-filter-count aria-live="polite"></span>
     </div>
-  <?php else: ?>
-    <div class="scroll-thin overflow-x-auto">
-      <table class="min-w-full text-sm">
-        <thead class="bg-navy-50 text-left text-xs font-bold text-navy-800">
-          <tr>
-            <?php foreach ($columns as $col): ?><th scope="col" class="whitespace-nowrap px-4 py-3"><?= e($col[1]) ?></th><?php endforeach; ?>
-            <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-        <?php foreach ($rows as $ligne): ?>
-          <tr class="align-top hover:bg-slate-50/70">
-            <?php foreach ($columns as $i => $col): ?>
-              <td class="px-4 py-3 <?= $i === 0 ? 'font-semibold text-navy-900' : 'text-slate-700' ?>"><?= $cellule($col, $ligne) ?></td>
-            <?php endforeach; ?>
-            <td class="whitespace-nowrap px-4 py-3 text-right">
-              <?php foreach ($ligne['_actions'] ?? [] as $a):
-                  $cls = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold ' . ($tons[$a['tone'] ?? 'navy'] ?? $tons['navy']); ?>
-                <?php if (($a['method'] ?? 'get') === 'get'): ?>
-                  <a href="<?= e($a['url']) ?>" class="<?= $cls ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= e($a['label']) ?></a>
-                <?php else: ?>
-                  <form method="post" action="<?= e($a['url']) ?>" class="inline"
-                        <?= !empty($a['confirm']) ? 'data-confirm="' . e($a['confirm']) . '" data-confirm-label="' . e($a['confirm_label'] ?? 'Confirmer') . '"' : '' ?>>
-                    <?= Csrf::field() ?>
-                    <button type="submit" class="<?= $cls ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= e($a['label']) ?></button>
-                  </form>
-                <?php endif; ?>
-              <?php endforeach; ?>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-
-    <?php if ($total > 0 && $pages > 1): ?>
-      <nav class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm" aria-label="Pagination">
-        <p class="text-slate-500">Résultats <?= $debut ?>–<?= $fin ?> sur <?= $total ?></p>
-        <ul class="flex items-center gap-1">
-          <?php if ($page > 1): ?><li><a class="rounded-md px-3 py-1.5 text-navy-700 hover:bg-navy-50" href="<?= e(Pagination::lien($page - 1)) ?>" aria-label="Page précédente"><i class="fa-solid fa-chevron-left"></i></a></li><?php endif; ?>
-          <?php for ($n = max(1, $page - 2); $n <= min($pages, $page + 2); $n++): ?>
-            <li><a href="<?= e(Pagination::lien($n)) ?>" <?= $n === $page ? 'aria-current="page"' : '' ?>
-                   class="rounded-md px-3 py-1.5 font-semibold <?= $n === $page ? 'bg-navy-800 text-white' : 'text-navy-700 hover:bg-navy-50' ?>"><?= $n ?></a></li>
-          <?php endfor; ?>
-          <?php if ($page < $pages): ?><li><a class="rounded-md px-3 py-1.5 text-navy-700 hover:bg-navy-50" href="<?= e(Pagination::lien($page + 1)) ?>" aria-label="Page suivante"><i class="fa-solid fa-chevron-right"></i></a></li><?php endif; ?>
-        </ul>
-      </nav>
-    <?php else: ?>
-      <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500"><?= $total ?> élément<?= $total > 1 ? 's' : '' ?></p>
-    <?php endif; ?>
   <?php endif; ?>
+
+  <section class="ui-card flush" data-reveal>
+    <?php if (!$rows): ?>
+      <div class="ui-void"><span class="ic"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span><strong>Rien à afficher</strong><?= e($empty ?? 'Aucun résultat.') ?></div>
+    <?php else: ?>
+      <div class="ui-scroll">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <?php foreach ($columns as $col): ?><th scope="col" style="white-space:nowrap"><?= e($col[1]) ?></th><?php endforeach; ?>
+              <th scope="col" style="text-align:right"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+          <?php foreach ($rows as $ligne): ?>
+            <tr data-filter-row>
+              <?php foreach ($columns as $i => $col): ?>
+                <td <?= $i === 0 ? 'class="main"' : '' ?> data-label="<?= e($col[1]) ?>"><?= $cellule($col, $ligne) ?></td>
+              <?php endforeach; ?>
+              <td class="actions">
+                <?php foreach ($ligne['_actions'] ?? [] as $a):
+                    $cls = 'ui-icobtn ' . ($tons[$a['tone'] ?? 'navy'] ?? ''); ?>
+                  <?php if (($a['method'] ?? 'get') === 'get'): ?>
+                    <a href="<?= e($a['url']) ?>" class="<?= $cls ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= e($a['label']) ?></a>
+                  <?php else: ?>
+                    <form method="post" action="<?= e($a['url']) ?>"
+                          <?= !empty($a['confirm']) ? 'data-confirm="' . e($a['confirm']) . '" data-confirm-label="' . e($a['confirm_label'] ?? 'Confirmer') . '"' : '' ?>>
+                      <?= Csrf::field() ?>
+                      <button type="submit" class="<?= $cls ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= e($a['label']) ?></button>
+                    </form>
+                  <?php endif; ?>
+                <?php endforeach; ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-void" data-filter-empty hidden><span class="ic"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i></span><strong>Aucun résultat</strong>Aucune ligne de cette page ne correspond à votre recherche.</div>
+
+      <?php if ($total > 0 && $pages > 1): ?>
+        <nav class="ui-pager" aria-label="Pagination">
+          <p style="margin:0">Résultats <?= $debut ?>–<?= $fin ?> sur <?= $total ?></p>
+          <ul>
+            <?php if ($page > 1): ?><li><a href="<?= e(Pagination::lien($page - 1)) ?>" aria-label="Page précédente"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a></li><?php endif; ?>
+            <?php for ($n = max(1, $page - 2); $n <= min($pages, $page + 2); $n++): ?>
+              <li><a href="<?= e(Pagination::lien($n)) ?>" <?= $n === $page ? 'aria-current="page"' : '' ?>><?= $n ?></a></li>
+            <?php endfor; ?>
+            <?php if ($page < $pages): ?><li><a href="<?= e(Pagination::lien($page + 1)) ?>" aria-label="Page suivante"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a></li><?php endif; ?>
+          </ul>
+        </nav>
+      <?php else: ?>
+        <p class="ui-pager" style="margin:0"><span><?= $total ?> élément<?= $total > 1 ? 's' : '' ?></span></p>
+      <?php endif; ?>
+    <?php endif; ?>
+  </section>
 </div>

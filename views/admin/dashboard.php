@@ -48,10 +48,10 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   .dx-hero { position: relative; overflow: hidden; isolation: isolate; }
   .dx-hero::before, .dx-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
   .dx-hero::before { width: 380px; height: 380px; right: -110px; top: -170px;
-    background: radial-gradient(circle, rgba(250, 204, 21, .42), transparent 65%); animation: dxFloat 9s ease-in-out infinite; }
+    background: radial-gradient(circle, rgba(250, 204, 21, .2), transparent 65%); animation: dxFloat 9s ease-in-out infinite; }
   .dx-hero::after { width: 320px; height: 320px; left: -120px; bottom: -190px;
-    background: radial-gradient(circle, rgba(99, 102, 241, .45), transparent 65%); animation: dxFloat 11s ease-in-out infinite reverse; }
-  .dx-hero-grid { position: absolute; inset: 0; z-index: -1; opacity: .08; pointer-events: none;
+    background: radial-gradient(circle, rgba(99, 102, 241, .22), transparent 65%); animation: dxFloat 11s ease-in-out infinite reverse; }
+  .dx-hero-grid { position: absolute; inset: 0; z-index: -1; opacity: .05; pointer-events: none;
     background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
     background-size: 28px 28px; mask-image: linear-gradient(180deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); }
   .dx-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
@@ -73,17 +73,18 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   .dx-card { position: relative; min-width: 0; background: #fff; border: 1px solid rgba(148, 163, 184, .28); border-radius: 1.1rem; padding: 1rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -16px rgba(15, 23, 42, .18); transition: transform .25s ease, box-shadow .25s ease; overflow: hidden; }
   .dx-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
-    background: linear-gradient(90deg, #16285a, #facc15, #10b981); opacity: .9; }
+    background: linear-gradient(90deg, #16285a, #facc15, #10b981); opacity: .55; }
   .dx-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 22px 40px -18px rgba(15, 23, 42, .28); }
   @media (min-width: 640px) { .dx-card { padding: 1.25rem 1.4rem; } }
 
   .dx-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
   .dx-card-title { font-size: .95rem; font-weight: 700; color: #0f1f4d; line-height: 1.3; }
   .dx-card-sub { font-size: .75rem; color: #64748b; margin-top: .15rem; }
-  .dx-badge { flex-shrink: 0; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: .8rem; font-size: .95rem; color: #fff;
-    background: linear-gradient(135deg, #16285a, #3b4fa0); box-shadow: 0 8px 16px -8px rgba(22, 40, 90, .7); }
-  .dx-badge.gold { background: linear-gradient(135deg, #f59e0b, #facc15); color: #16285a; box-shadow: 0 8px 16px -8px rgba(245, 158, 11, .8); }
-  .dx-badge.green { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 8px 16px -8px rgba(5, 150, 105, .8); }
+  .dx-badge { flex-shrink: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: .7rem; font-size: .78rem; color: #fff;
+    background: linear-gradient(135deg, #16285a, #3b4fa0); box-shadow: 0 6px 12px -8px rgba(22, 40, 90, .4); }
+  .dx-badge i { opacity: .82; }
+  .dx-badge.gold { background: linear-gradient(135deg, #f59e0b, #facc15); color: #16285a; box-shadow: 0 6px 12px -8px rgba(245, 158, 11, .45); }
+  .dx-badge.green { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 6px 12px -8px rgba(5, 150, 105, .45); }
 
   .dx-canvas { position: relative; width: 100%; height: 15rem; }
   .dx-canvas.tall { height: 16rem; }

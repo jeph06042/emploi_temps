@@ -1,16 +1,63 @@
-<section class="mb-6 rounded-2xl bg-navy-800 p-5 text-white sm:p-7">
-  <p class="text-xs font-bold uppercase tracking-wider text-gold-300">Espace étudiant · ENSPD</p>
-  <h2 class="mt-1 text-2xl font-bold">Bienvenue, <?= e($profil['prenom']) ?> <?= e($profil['nom']) ?></h2>
-  <p class="mt-2 text-sm text-navy-100"><?= e($profil['libelle_formation']) ?> · <?= e($profil['libelle_filiere']) ?> · Semestre <?= (int)$profil['numero_semestre'] ?></p>
+<?php
+/** @var array $profil @var ?array $emploi @var array $seances @var array $notifications @var int $nonLues */
+$h          = (int) date('G');
+$salut      = ($h < 5 || $h >= 18) ? 'Bonsoir' : 'Bonjour';
+$nbCours    = count($seances ? array_unique(array_column($seances, 'code_cours')) : []);
+?>
+<section class="ui-hero" data-reveal>
+  <div class="ui-hero-row">
+    <div>
+      <p class="ui-hero-kicker">Espace étudiant · ENSPD</p>
+      <h2><?= e($salut) ?>, <span class="em"><?= e($profil['prenom']) ?> <?= e($profil['nom']) ?></span></h2>
+      <p class="ui-hero-text">Retrouvez votre emploi du temps publié, vos cours et vos notifications au même endroit.</p>
+      <div class="ui-chips">
+        <span class="ui-chip"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><?= e($profil['libelle_formation']) ?></span>
+        <span class="ui-chip"><i class="fa-solid fa-sitemap" aria-hidden="true"></i><?= e($profil['libelle_filiere']) ?></span>
+        <span class="ui-chip"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Semestre <?= (int) $profil['numero_semestre'] ?></span>
+      </div>
+    </div>
+    <div class="ui-hero-clock"><strong data-clock><?= e(date('H:i')) ?></strong><span><?= e(date_fr()) ?></span></div>
+  </div>
 </section>
-<div class="mb-6 grid gap-4 sm:grid-cols-3">
-  <a href="<?= e(url('etudiant/emploi')) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-gold-400"><p class="text-sm text-slate-500">Emploi du temps</p><p class="mt-2 text-lg font-bold text-navy-900"><?= $emploi ? 'Consulter les séances' : 'Aucune publication' ?></p></a>
-  <a href="<?= e(url('etudiant/cours')) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-gold-400"><p class="text-sm text-slate-500">Cours programmés</p><p class="mt-2 text-2xl font-bold text-navy-900"><?= count($seances ? array_unique(array_column($seances, 'code_cours')) : []) ?></p></a>
-  <a href="<?= e(url('etudiant/notifications')) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-gold-400"><p class="text-sm text-slate-500">Notifications non lues</p><p class="mt-2 text-2xl font-bold text-navy-900"><?= (int)$nonLues ?></p></a>
+
+<div class="ui-grid-stats c3" data-reveal style="--i:1">
+  <a href="<?= e(url('etudiant/emploi')) ?>" class="ui-stat">
+    <span class="ui-badge"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i></span>
+    <span class="ui-stat-body"><span class="ui-stat-label">Emploi du temps</span><span class="ui-stat-text"><?= $emploi ? 'Consulter les séances' : 'Aucune publication' ?></span></span>
+    <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
+  </a>
+  <a href="<?= e(url('etudiant/cours')) ?>" class="ui-stat green">
+    <span class="ui-badge green"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
+    <span class="ui-stat-body"><span class="ui-stat-label">Cours programmés</span><span class="ui-stat-value" data-count="<?= (int) $nbCours ?>"><?= (int) $nbCours ?></span></span>
+    <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
+  </a>
+  <a href="<?= e(url('etudiant/notifications')) ?>" class="ui-stat gold">
+    <span class="ui-badge gold"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+    <span class="ui-stat-body"><span class="ui-stat-label">Notifications non lues</span><span class="ui-stat-value" data-count="<?= (int) $nonLues ?>"><?= (int) $nonLues ?></span></span>
+    <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
+  </a>
 </div>
-<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-  <div class="mb-4 flex items-center justify-between"><h3 class="font-bold text-navy-900">Dernières notifications</h3><a class="text-sm font-semibold text-navy-700 hover:underline" href="<?= e(url('etudiant/notifications')) ?>">Tout voir</a></div>
-  <?php if (!$notifications): ?><p class="text-sm text-slate-500">Vous n'avez aucune notification pour le moment.</p><?php else: ?>
-    <div class="divide-y divide-slate-100"><?php foreach ($notifications as $n): ?><article class="py-3"><div class="flex items-start justify-between gap-3"><div><p class="font-semibold <?= $n['est_lue'] ? 'text-slate-600' : 'text-navy-900' ?>"><?= e($n['titre']) ?></p><p class="mt-1 text-sm text-slate-600"><?= e($n['message']) ?></p></div><?php if (!$n['est_lue']): ?><span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">Nouveau</span><?php endif; ?></div><p class="mt-1 text-xs text-slate-400"><?= e(date('d/m/Y H:i', strtotime($n['date_creation']))) ?></p></article><?php endforeach; ?></div>
+
+<section class="ui-card" data-reveal style="--i:2">
+  <div class="ui-head">
+    <span class="ui-badge gold"><i class="fa-regular fa-bell" aria-hidden="true"></i></span>
+    <div><h3 class="ui-title">Dernières notifications</h3><p class="ui-sub">Les informations les plus récentes concernant votre parcours.</p></div>
+    <a class="ui-link" href="<?= e(url('etudiant/notifications')) ?>">Tout voir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <?php if (!$notifications): ?>
+    <div class="ui-void"><span class="ic"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i></span><strong>Rien à signaler</strong>Vous n'avez aucune notification pour le moment.</div>
+  <?php else: ?>
+    <ul class="ui-feed">
+      <?php foreach ($notifications as $n): ?>
+        <li class="ui-notif <?= !$n['est_lue'] ? 'unread' : '' ?>">
+          <span class="ic <?= !$n['est_lue'] ? 'gold' : 'slate' ?>"><i class="fa-solid <?= !$n['est_lue'] ? 'fa-bell' : 'fa-envelope-open' ?>" aria-hidden="true"></i></span>
+          <div class="ui-notif-body">
+            <p class="ttl" style="margin:0"><?= e($n['titre']) ?> <?php if (!$n['est_lue']): ?><span class="ui-pill wait" style="margin-left:.35rem">Nouveau</span><?php endif; ?></p>
+            <p><?= e($n['message']) ?></p>
+            <time><?= e(date('d/m/Y H:i', strtotime($n['date_creation']))) ?></time>
+          </div>
+        </li>
+      <?php endforeach; ?>
+    </ul>
   <?php endif; ?>
 </section>

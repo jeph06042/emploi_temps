@@ -1,7 +1,9 @@
-<div class="flex min-h-screen items-center justify-center px-6">
-  <div class="max-w-md text-center">
-    <span class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-navy-800 text-gold-300"><i class="fa-solid fa-screwdriver-wrench text-2xl" aria-hidden="true"></i></span>
-    <h1 class="text-2xl font-bold text-navy-900">Service momentanément indisponible</h1>
-    <p class="mt-2 text-slate-600">Une erreur est survenue. L'incident a été enregistré ; réessayez dans un instant.</p>
+<div class="ui-center-page">
+  <div class="ui-err-card">
+    <span class="ui-err-ico"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
+    <p class="ui-err-code ui-shine-text" style="background-image:linear-gradient(90deg,#16285a,#3a5c9c,#16285a);background-size:220% 100%">500</p>
+    <h1>Service momentanément indisponible</h1>
+    <p class="d">Une erreur est survenue. L'incident a été enregistré ; réessayez dans un instant.</p>
+    <a href="" class="ui-btn"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Réessayer</a>
   </div>
 </div>

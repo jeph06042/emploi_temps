@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#16294f">
+<meta name="color-scheme" content="light">
 <title><?= e($title ?? 'Accueil') ?> · <?= e(App\Config\Config::get('app.name')) ?></title>
 <link rel="icon" type="image/svg+xml" href="<?= e(asset('images/favicon.svg')) ?>">
 <link rel="apple-touch-icon" href="<?= e(asset('images/favicon.svg')) ?>">
@@ -11,9 +12,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(asset('vendor/fontawesome/css/all.min.css')) ?>" crossorigin="anonymous" referrerpolicy="no-referrer">
 
-<!-- Tailwind via CDN (développement). En production : compiler avec la CLI Tailwind (voir README). -->
+<!-- Tailwind compilé (voir README). Si le CDN de développement est chargé plus bas, cette configuration lui sert. -->
 <link rel="stylesheet" href="<?= e(asset('css/tailwind.css')) ?>">
 <script>
+  window.tailwind = window.tailwind || {};
   tailwind.config = {
     theme: { extend: {
       fontFamily: { sans: ['Montserrat', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
@@ -25,3 +27,6 @@
   };
 </script>
 <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+
+<!-- Design system V2 : composants .ui-*, layout .app-*, connexion .auth-* (chargé après app.css pour le compléter) -->
+<?php require __DIR__ . '/theme.php'; ?>

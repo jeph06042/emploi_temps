@@ -18,20 +18,21 @@ $initiales = static fn(string $prenom, string $nom): string =>
   .dp * { box-sizing: border-box; }
   .dp-hero { position: relative; overflow: hidden; isolation: isolate; }
   .dp-hero::before, .dp-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
-  .dp-hero::before { width: 360px; height: 360px; right: -110px; top: -160px; background: radial-gradient(circle, rgba(250, 204, 21, .42), transparent 65%); animation: dpFloat 9s ease-in-out infinite; }
-  .dp-hero::after { width: 300px; height: 300px; left: -120px; bottom: -180px; background: radial-gradient(circle, rgba(99, 102, 241, .45), transparent 65%); animation: dpFloat 11s ease-in-out infinite reverse; }
+  .dp-hero::before { width: 360px; height: 360px; right: -110px; top: -160px; background: radial-gradient(circle, rgba(250, 204, 21, .2), transparent 65%); animation: dpFloat 9s ease-in-out infinite; }
+  .dp-hero::after { width: 300px; height: 300px; left: -120px; bottom: -180px; background: radial-gradient(circle, rgba(99, 102, 241, .22), transparent 65%); animation: dpFloat 11s ease-in-out infinite reverse; }
   .dp-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
     background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
   .dp-card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.1rem; margin-bottom: 1.25rem; overflow: hidden;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -16px rgba(15, 23, 42, .18); }
-  .dp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--navy), var(--gold), var(--green)); }
+  .dp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--navy), var(--gold), var(--green)); opacity: .55; }
   @media (min-width: 640px) { .dp-card { padding: 1.5rem 1.6rem; } }
   .dp-head { display: flex; align-items: flex-start; gap: .8rem; margin-bottom: 1.1rem; }
-  .dp-badge { flex-shrink: 0; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: .85rem; color: #fff; font-size: 1rem;
-    background: linear-gradient(135deg, var(--navy), #3b4fa0); box-shadow: 0 8px 16px -8px rgba(22, 40, 90, .7); }
-  .dp-badge.gold { background: linear-gradient(135deg, #f59e0b, var(--gold)); color: var(--navy); box-shadow: 0 8px 16px -8px rgba(245, 158, 11, .8); }
-  .dp-badge.green { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 8px 16px -8px rgba(5, 150, 105, .8); }
+  .dp-badge { flex-shrink: 0; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: .75rem; color: #fff; font-size: .82rem;
+    background: linear-gradient(135deg, var(--navy), #3b4fa0); box-shadow: 0 6px 12px -8px rgba(22, 40, 90, .4); }
+  .dp-badge i { opacity: .82; }
+  .dp-badge.gold { background: linear-gradient(135deg, #f59e0b, var(--gold)); color: var(--navy); box-shadow: 0 6px 12px -8px rgba(245, 158, 11, .45); }
+  .dp-badge.green { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 6px 12px -8px rgba(5, 150, 105, .45); }
   .dp-title { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
   .dp-sub { margin: .2rem 0 0; font-size: .85rem; color: var(--muted); }
 

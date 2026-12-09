@@ -1,3 +1,31 @@
-<section class="mb-5 rounded-2xl bg-navy-800 p-5 text-white sm:p-7"><p class="text-xs font-bold uppercase tracking-wider text-gold-300">Espace étudiant</p><h2 class="mt-1 text-2xl font-bold">Mes cours</h2><p class="mt-2 text-sm text-navy-100">Cours présents dans l'emploi du temps actuellement publié pour votre parcours.</p></section>
-<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-<?php if (!$cours): ?><p class="p-8 text-center text-sm text-slate-500">Aucun cours n'est disponible. Vérifiez qu'un emploi du temps a été publié pour votre semestre.</p><?php else: ?><div class="overflow-x-auto"><table class="w-full min-w-[650px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-4">Code</th><th class="p-4">Intitulé</th><th class="p-4">Semestre</th><th class="p-4">Volume horaire</th></tr></thead><tbody><?php foreach ($cours as $c): ?><tr class="border-t border-slate-100"><td class="p-4 font-bold text-navy-800"><?= e($c['code_cours']) ?></td><td class="p-4"><?= e($c['libelle_cours']) ?></td><td class="p-4">S<?= (int)$c['numero_semestre'] ?></td><td class="p-4"><?= (int)$c['volume_hre'] ?> h</td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
+<?php /** @var array $cours */ ?>
+<section class="ui-hero" data-reveal>
+  <p class="ui-hero-kicker">Espace étudiant</p>
+  <h2>Mes cours</h2>
+  <p class="ui-hero-text">Cours présents dans l'emploi du temps actuellement publié pour votre parcours.</p>
+</section>
+
+<?php if (!$cours): ?>
+  <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span><strong>Aucun cours disponible</strong>Vérifiez qu'un emploi du temps a été publié pour votre semestre.</div></section>
+<?php else: ?>
+  <div data-filter-scope>
+    <div class="ui-bar">
+      <label class="ui-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" data-filter-input placeholder="Rechercher un code ou un intitulé…" aria-label="Rechercher un cours">
+        <button type="button" data-filter-clear hidden aria-label="Effacer la recherche"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </label>
+      <span class="ui-count" data-filter-count aria-live="polite"></span>
+    </div>
+    <div class="ui-cards">
+      <?php foreach ($cours as $i => $c): ?>
+        <article class="ui-course" data-filter-row data-reveal style="--i:<?= min($i, 8) ?>">
+          <div><span class="ui-code"><?= e($c['code_cours']) ?></span></div>
+          <h3><?= e($c['libelle_cours']) ?></h3>
+          <div class="vol"><span>Volume horaire</span><b><?= (int) $c['volume_hre'] ?> h</b></div>
+          <div class="meta"><span class="ui-pill navy">Semestre <?= (int) $c['numero_semestre'] ?></span></div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+    <div class="ui-void" data-filter-empty hidden><span class="ic"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i></span><strong>Aucun résultat</strong>Aucun cours ne correspond à votre recherche.</div>
+  </div>
+<?php endif; ?>

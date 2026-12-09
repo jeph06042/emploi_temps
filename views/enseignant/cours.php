@@ -1,15 +1,40 @@
-<section class="mb-5 rounded-2xl bg-navy-800 p-5 text-white sm:p-7">
-  <p class="text-xs font-bold uppercase tracking-wider text-gold-300">Espace enseignant</p>
-  <h2 class="mt-1 text-2xl font-bold">Mes cours</h2>
-  <p class="mt-2 text-sm text-navy-100">Catalogue des enseignements dont vous êtes titulaire, selon les affectations enregistrées.</p>
+<?php /** @var array $cours */ ?>
+<section class="ui-hero" data-reveal>
+  <p class="ui-hero-kicker">Espace enseignant</p>
+  <h2>Mes cours</h2>
+  <p class="ui-hero-text">Catalogue des enseignements dont vous êtes titulaire, selon les affectations enregistrées.</p>
 </section>
-<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-  <?php if (!$cours): ?><p class="p-8 text-center text-sm text-slate-500">Aucun cours ne vous est actuellement attribué comme titulaire.</p>
-  <?php else: ?>
-  <div class="overflow-x-auto"><table class="w-full min-w-[700px] text-left text-sm">
-    <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-4">Code</th><th class="p-4">Intitulé</th><th class="p-4">Formation</th><th class="p-4">Filières</th><th class="p-4">Semestre</th><th class="p-4">Volume horaire</th></tr></thead>
-    <tbody><?php foreach($cours as $c): ?><tr class="border-t border-slate-100 hover:bg-slate-50">
-      <td class="p-4 font-bold text-navy-800"><?= e($c['code_cours']) ?></td><td class="p-4"><?= e($c['libelle_cours']) ?></td><td class="p-4"><?= e($c['libelle_formation']) ?></td><td class="p-4"><?= e($c['filieres'] ?? '—') ?></td><td class="p-4">S<?= (int)$c['numero_semestre'] ?></td><td class="p-4 font-semibold"><?= (int)$c['volume_hre'] ?> h</td>
-    </tr><?php endforeach; ?></tbody>
-  </table></div><?php endif; ?>
-</section>
+
+<?php if (!$cours): ?>
+  <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i></span><strong>Aucun cours attribué</strong>Aucun cours ne vous est actuellement attribué comme titulaire.</div></section>
+<?php else: ?>
+  <div data-filter-scope>
+    <div class="ui-bar">
+      <label class="ui-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" data-filter-input placeholder="Rechercher un cours, une filière…" aria-label="Rechercher un cours">
+        <button type="button" data-filter-clear hidden aria-label="Effacer la recherche"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </label>
+      <span class="ui-count" data-filter-count aria-live="polite"></span>
+    </div>
+    <section class="ui-card flush" data-reveal>
+      <div class="ui-scroll">
+        <table class="ui-table">
+          <thead><tr><th>Code</th><th>Intitulé</th><th>Formation</th><th>Filières</th><th>Semestre</th><th class="num">Volume horaire</th></tr></thead>
+          <tbody>
+          <?php foreach ($cours as $c): ?>
+            <tr data-filter-row>
+              <td class="main" data-label="Code"><span class="ui-code"><?= e($c['code_cours']) ?></span></td>
+              <td data-label="Intitulé"><?= e($c['libelle_cours']) ?></td>
+              <td data-label="Formation"><?= e($c['libelle_formation']) ?></td>
+              <td data-label="Filières"><?= e($c['filieres'] ?? '—') ?></td>
+              <td data-label="Semestre"><span class="ui-pill navy">S<?= (int) $c['numero_semestre'] ?></span></td>
+              <td class="num" data-label="Volume horaire"><strong><?= (int) $c['volume_hre'] ?> h</strong></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-void" data-filter-empty hidden><span class="ic"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i></span><strong>Aucun résultat</strong>Aucun cours ne correspond à votre recherche.</div>
+    </section>
+  </div>
+<?php endif; ?>
