@@ -41,7 +41,7 @@ $cellule = static function (array $col, array $ligne) use ($pastille): string {
             }
             $joli = json_encode(json_decode((string) $v, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             return '<details style="max-width:20rem"><summary class="ui-link" style="cursor:pointer;font-size:.8rem">Voir</summary>'
-                 . '<pre style="margin:.4rem 0 0;max-height:10rem;overflow:auto;padding:.6rem;border-radius:.7rem;background:#f8fafc;font-size:.7rem;line-height:1.4;color:#334155;text-align:left">' . e($joli ?: $v) . '</pre></details>';
+                 . '<pre class="ui-codebox">' . e($joli ?: $v) . '</pre></details>';
         default:
             return $v === null || $v === '' ? $vide : e((string) $v);
     }

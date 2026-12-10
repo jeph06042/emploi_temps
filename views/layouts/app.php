@@ -94,6 +94,10 @@ $inst        = Config::get('app.institution');
       </div>
       <?php endif; ?>
 
+      <button type="button" class="app-iconbtn" data-theme-toggle aria-pressed="false" aria-label="Changer de thème" title="Changer de thème">
+        <i class="fa-solid fa-moon ico-moon" aria-hidden="true"></i><i class="fa-solid fa-sun ico-sun" aria-hidden="true"></i>
+      </button>
+
       <?php $nbNotif = \App\Models\Notification::nonLues((int) Auth::id()); ?>
       <a href="<?= e(url($espace . '/notifications')) ?>" data-notif-url="<?= e(url('notifications/compteur')) ?>" id="notif-bell"
          class="app-iconbtn" aria-label="Notifications (<?= $nbNotif ?> non lue(s))">

@@ -131,7 +131,7 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
     <div class="ui-mini">
         <div>
             <span>Cours programmés</span>
-            <strong><?= $programmes ?> <small style="font-weight:600;color:#64748b">sur <?= $prevus ?></small></strong>
+            <strong><?= $programmes ?> <small style="font-weight:600;color:var(--ui-muted)">sur <?= $prevus ?></small></strong>
             <div class="ui-progress" aria-hidden="true"><span style="width:<?= $avancement ?>%"></span></div>
         </div>
         <div>

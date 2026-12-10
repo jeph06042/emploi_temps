@@ -48,7 +48,7 @@
         <li style="align-items:flex-start">
           <div style="min-width:0;flex:1">
             <p class="t" style="margin:0"><?= e($sg['objet']) ?></p>
-            <p class="s" style="margin:.35rem 0 0;white-space:pre-line;color:#475569"><?= e($sg['description']) ?></p>
+            <p class="s" style="margin:.35rem 0 0;white-space:pre-line;color:var(--ui-muted)"><?= e($sg['description']) ?></p>
             <p class="s" style="margin:.4rem 0 0;color:#94a3b8;font-size:.75rem"><?= e(date('d/m/Y à H:i', strtotime($sg['date_creation']))) ?><?= $sg['code_cours'] ? ' · ' . e($sg['code_cours']) . ' · ' . e(date('d/m/Y', strtotime($sg['date_seance']))) : '' ?></p>
           </div>
           <span class="ui-pill <?= $ton ?>"><?= e(str_replace('_', ' ', $sg['statut'])) ?></span>

@@ -9,6 +9,29 @@
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function store(k, v) { try { if (v === undefined) { return localStorage.getItem(k); } localStorage.setItem(k, v); } catch (e) { return null; } }
 
+  /* 0. Thème clair / sombre (choix mémorisé) */
+  var themeBtns = $$('[data-theme-toggle]');
+  function currentTheme() { return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function syncThemeBtns() {
+    var dark = currentTheme() === 'dark', label = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    themeBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      b.setAttribute('title', label);
+      b.setAttribute('aria-label', label);
+    });
+  }
+  themeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      if (!reduce) { root.classList.add('theme-anim'); setTimeout(function () { root.classList.remove('theme-anim'); }, 450); }
+      root.setAttribute('data-theme', next);
+      store('edt.theme', next);
+      syncThemeBtns();
+      window.dispatchEvent(new CustomEvent('edt:theme', { detail: next }));
+    });
+  });
+  syncThemeBtns();
+
   /* 1. Menu latéral réductible (ordinateur) */
   var collapse = $('[data-side-collapse]');
   if (collapse) {

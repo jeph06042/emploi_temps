@@ -3,10 +3,22 @@ use App\Config\Config;
 use App\Helpers\Csrf;
 $inst = Config::get('app.institution');
 ?>
+<style>
+  /* Panneau de gauche : bleu marin uni + quadrillage fin (motif SVG, sans dégradé) */
+  .auth-art { background: #16294f; }
+  .auth-grid {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M56 0H0V56' fill='none' stroke='white' stroke-opacity='.09' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: 56px 56px;
+  }
+  .auth-art h1 { color: #fff; }
+</style>
 <div class="auth-wrap">
 
   <!-- Panneau institutionnel -->
   <section class="auth-art" aria-label="Présentation">
+    <div class="auth-grid" aria-hidden="true"></div>
+
     <div class="flex items-center gap-4">
       <img src="<?= e(asset('images/favicon.svg')) ?>" alt="" style="width:3.4rem;height:3.4rem;filter:drop-shadow(0 0 16px rgba(250,204,21,.6))">
       <div class="leading-tight">
@@ -25,12 +37,6 @@ $inst = Config::get('app.institution');
       </ul>
     </div>
 
-    <div class="auth-mock" aria-hidden="true">
-      <div>Lundi · 07H30-09H30<small>Exemple de séance</small></div>
-      <div>Mardi · 09H45-11H30<small>Aucun conflit détecté</small></div>
-      <div>Jeudi · 12H00-14H00<small>Emploi du temps publié</small></div>
-    </div>
-
     <p class="text-xs" style="color:#86a1cf"><?= e($inst['ecole']) ?></p>
   </section>
 
@@ -45,7 +51,7 @@ $inst = Config::get('app.institution');
         </div>
       </div>
 
-      <h2 style="margin:0;font-size:1.7rem;font-weight:800;color:#0f1f4d">Connexion</h2>
+      <h2 style="margin:0;font-size:1.7rem;font-weight:800;color:var(--ui-ink)">Connexion</h2>
 
       <?php require VIEW_PATH . '/layouts/partials/flash.php'; ?>
 

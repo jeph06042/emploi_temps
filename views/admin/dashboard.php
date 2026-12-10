@@ -208,11 +208,12 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
   }
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var css = function (n, f) { return (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || f; };
   var small = function () { return window.innerWidth < 640; };
 
   Chart.defaults.font.family = 'Montserrat, system-ui, sans-serif';
   Chart.defaults.font.size = small() ? 11 : 12;
-  Chart.defaults.color = '#64748b';
+  Chart.defaults.color = css('--ui-muted', '#64748b');
   Chart.defaults.responsive = true;
   Chart.defaults.maintainAspectRatio = false;
   Chart.defaults.animation = reduce ? false : { duration: 1000, easing: 'easeOutQuart' };
@@ -261,7 +262,7 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
       labels: ['Enseignants', 'Étudiants', 'Autres'],
       datasets: [{
         data: DATA.comptes, backgroundColor: ['#16285a', '#facc15', '#38bdf8'],
-        borderColor: '#fff', borderWidth: 3, hoverOffset: 8, borderRadius: 6
+        borderColor: css('--ui-surface', '#fff'), borderWidth: 3, hoverOffset: 8, borderRadius: 6
       }]
     },
     options: { cutout: '72%', plugins: { legend: { display: false }, tooltip: tooltip } }
@@ -299,6 +300,17 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
         y: { grid: { display: false }, border: { display: false } }
       }
     }
+  });
+  /* Les graphiques suivent le thème clair / sombre */
+  window.addEventListener('edt:theme', function () {
+    Chart.defaults.color = css('--ui-muted', '#64748b');
+    var surface = css('--ui-surface', '#fff');
+    Object.keys(Chart.instances).forEach(function (k) {
+      var c = Chart.instances[k];
+      if (c.config.type === 'doughnut') { c.data.datasets.forEach(function (d) { if (d.borderWidth) { d.borderColor = surface; } }); }
+      if (c.options.scales) { Object.keys(c.options.scales).forEach(function (s) { var sc = c.options.scales[s]; sc.ticks = sc.ticks || {}; sc.ticks.color = Chart.defaults.color; }); }
+      c.update('none');
+    });
   });
 })();
 </script>

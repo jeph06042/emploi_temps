@@ -82,7 +82,7 @@ $onglet = static function (string $etat, string $libelle, bool $actif) use ($bas
   </ul>
 
   <?php if ($pages > 1): ?>
-    <nav class="ui-pager" style="margin-top:1rem;border:1px solid var(--ui-line);border-radius:1rem;background:#fff" aria-label="Pagination">
+    <nav class="ui-pager" style="margin-top:1rem;border:1px solid var(--ui-line);border-radius:1rem;background:var(--ui-surface)" aria-label="Pagination">
       <p style="margin:0"><?= $total ?> notification<?= $total > 1 ? 's' : '' ?></p>
       <ul>
         <?php if ($page > 1): ?><li><a href="<?= e(Pagination::lien($page - 1)) ?>" aria-label="Page précédente"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a></li><?php endif; ?>

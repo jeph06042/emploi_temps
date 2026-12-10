@@ -45,7 +45,7 @@ $slot = function (array $s, bool $avecHoraire = false) use ($heure): string {
         $h .= '<em style="display:block">' . e($s['type_seance']) . '</em>';
     }
     if (!empty($s['intervenants']) && strpos((string) $s['intervenants'], ',') !== false) {
-        $h .= '<span style="display:block;margin-top:.2rem;color:#64748b">' . e($s['intervenants']) . '</span>';
+        $h .= '<span style="display:block;margin-top:.2rem;color:var(--ui-muted)">' . e($s['intervenants']) . '</span>';
     }
     return $h . '</div>';
 };
