@@ -195,7 +195,7 @@ $json = json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_A
 
 </div>
 
-<script src="/emploi_temps/public/assets/vendor/chartjs/chart.umd.min.js"></script>
+<script  src="<?= e(asset('vendor/chartjs/chart.umd.min.js')) ?>"></script>
 <script>
 (function () {
   var DATA = <?= $json ?>;

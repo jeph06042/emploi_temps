@@ -18,6 +18,7 @@ use App\Controllers\UtilisateurController;
 use App\Helpers\Router;
 use App\Controllers\DisponibiliteController;
 use App\Controllers\EspaceEnseignantController;
+use App\Controllers\EspaceEtudiantController;
 
 return static function (Router $r): void {
     // Public

@@ -21,7 +21,7 @@ $annee = date('Y', strtotime($e['date_debut']));
 $sigleDepart = $e['sigle_depart'] ?? 'GIT';
 
 // Logos : à déposer dans public/assets/images/
-$logoGauche = url('assets/images/logo-udo.png');
+$logoGauche = url('assets/images/logo-udo.jpg');
 $logoDroite = url('assets/images/logo-enspd.png');
 ?>
 <style>
