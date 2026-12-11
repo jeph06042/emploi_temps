@@ -60,6 +60,47 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
   </a>
 </div>
 
+<?php
+// Tableau des volumes : si le modèle VolumeCours n'est pas installé ou échoue, le reste du dashboard s'affiche normalement.
+$volumes = [];
+try {
+    if (class_exists(\App\Models\VolumeCours::class)) {
+        $volumes = \App\Models\VolumeCours::global();
+    }
+} catch (\Throwable $e) {
+    $volumes = [];
+}
+?>
+<section class="ui-card ui-reveal" style="--i:3">
+  <div class="ui-head">
+    <span class="ui-badge gold"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+    <div>
+      <h3 class="ui-title">Volumes horaires des cours</h3>
+      <p class="ui-sub">Épuisé = heures des périodes publiées (déduites dès la publication) · Effectué = heures déjà écoulées · Restant = à programmer sur les prochaines périodes.</p>
+    </div>
+  </div>
+  <div class="scroll-thin" style="overflow-x:auto;max-height:28rem">
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+      <thead><tr style="text-align:center">
+        <th style="text-align:left;padding:.4rem">Cours</th><th>S</th><th>Volume</th><th>Épuisé</th><th>Effectué</th><th>Restant</th>
+      </tr></thead>
+      <tbody>
+      <?php foreach ($volumes as $v): ?>
+        <tr style="border-top:1px solid rgba(148,163,184,.3);text-align:center">
+          <td style="text-align:left;padding:.4rem"><strong><?= e($v['code']) ?></strong> · <?= e($v['libelle']) ?></td>
+          <td>S<?= (int) $v['semestre'] ?></td>
+          <td><?= e(\App\Helpers\Duree::format($v['volume'])) ?></td>
+          <td><?= e(\App\Helpers\Duree::format($v['epuise'])) ?></td>
+          <td><?= e(\App\Helpers\Duree::format($v['effectue'])) ?></td>
+          <td style="font-weight:700"><?= e(\App\Helpers\Duree::format($v['restant'])) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$volumes): ?><tr><td colspan="6" class="ui-empty">Aucun cours.</td></tr><?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <h3 class="ui-section-title ui-reveal" style="--i:3">Analyses</h3>
 
 <div class="ui-charts two">
@@ -98,7 +139,7 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
   </article>
 </div>
 
-<script src="<?= e($chartSrc) ?>"></script>
+<script  src="<?= e(asset('vendor/chartjs/chart.umd.min.js')) ?>"></script>
 <script>
 (function () {
   var DATA = <?= $json ?>;

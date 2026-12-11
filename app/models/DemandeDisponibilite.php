@@ -44,7 +44,7 @@ final class DemandeDisponibilite
              FROM dispo_ens d JOIN personne p ON p.id_pers = d.id_pers
              WHERE (? IS NULL OR d.id_pers = ?)
              ORDER BY p.nom, p.prenom, FIELD(d.jour, 'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'), d.heure_debut
-             LIMIT 300",
+             LIMIT 3000",
             [$idPers, $idPers]
         );
     }

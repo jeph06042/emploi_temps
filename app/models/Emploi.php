@@ -80,14 +80,20 @@ final class Emploi
         return Database::row('SELECT id_semestre, numero, date_debut, date_fin FROM semestre WHERE id_semestre = ?', [$id]);
     }
 
-    /** Autre emploi du temps de la même formation, filière et semestre, dans l'un des statuts donnés. */
-    public static function existePourCible(int $formation, int $filiere, int $semestre, array $statuts, ?int $sauf = null): ?array
+    /**
+     * Autre emploi du temps de la même formation, filière et semestre, dans l'un des statuts donnés.
+     * Avec $debut/$fin : uniquement ceux dont la période chevauche celle-ci (des périodes successives sont permises).
+     */
+    public static function existePourCible(int $formation, int $filiere, int $semestre, array $statuts, ?int $sauf = null, ?string $debut = null, ?string $fin = null): ?array
     {
         $in = implode(',', array_fill(0, count($statuts), '?'));
-        return Database::row(
-            "SELECT id_emploi AS id, statut FROM emploi_temps WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut IN ($in) AND id_emploi <> ? LIMIT 1",
-            [$formation, $filiere, $semestre, ...$statuts, $sauf ?? 0]
-        );
+        $sql = "SELECT id_emploi AS id, statut FROM emploi_temps WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut IN ($in) AND id_emploi <> ?";
+        $p = [$formation, $filiere, $semestre, ...$statuts, $sauf ?? 0];
+        if ($debut !== null && $fin !== null) {
+            $sql .= ' AND date_debut <= ? AND date_fin >= ?';
+            array_push($p, $fin, $debut);
+        }
+        return Database::row($sql . ' LIMIT 1', $p);
     }
 
     public static function creer(array $d, int $idUtilisateur): int
@@ -134,7 +140,7 @@ final class Emploi
     }
 
     /**
-     * Publication. Atomique : revalidation complète, archivage de la version publiée précédente (le cas échéant),
+     * Publication. Atomique : revalidation complète, archivage de la version publiée qu'il remplace (même période ; les autres périodes publiées sont conservées),
      * passage à PUBLIE avec date de publication, puis une notification individuelle par étudiant concerné.
      * @return array{notifies: int, intervenants: int, remplace: bool}
      */
@@ -154,11 +160,11 @@ final class Emploi
                 throw new RegleMetierException('Publication impossible : ' . count($bloquants) . ' conflit(s) à résoudre.', array_column($bloquants, 'message'));
             }
 
-            $ancien = $pdo->prepare("SELECT id_emploi FROM emploi_temps WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut = 'PUBLIE' AND id_emploi <> ? FOR UPDATE");
-            $ancien->execute([$e['id_formation'], $e['id_filiere'], $e['id_semestre'], $id]);
+            $ancien = $pdo->prepare("SELECT id_emploi FROM emploi_temps WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut = 'PUBLIE' AND id_emploi <> ? AND date_debut <= ? AND date_fin >= ? FOR UPDATE");
+            $ancien->execute([$e['id_formation'], $e['id_filiere'], $e['id_semestre'], $id, $e['date_fin'], $e['date_debut']]);
             $remplace = $ancien->fetchColumn() !== false;
-            $pdo->prepare("UPDATE emploi_temps SET statut = 'ARCHIVE' WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut = 'PUBLIE' AND id_emploi <> ?")
-                ->execute([$e['id_formation'], $e['id_filiere'], $e['id_semestre'], $id]);
+            $pdo->prepare("UPDATE emploi_temps SET statut = 'ARCHIVE' WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut = 'PUBLIE' AND id_emploi <> ? AND date_debut <= ? AND date_fin >= ?")
+                ->execute([$e['id_formation'], $e['id_filiere'], $e['id_semestre'], $id, $e['date_fin'], $e['date_debut']]);
             $pdo->prepare("UPDATE emploi_temps SET statut = 'PUBLIE', date_publication = NOW() WHERE id_emploi = ?")->execute([$id]);
 
             $titre = $remplace ? 'Emploi du temps modifié' : 'Emploi du temps publié';

@@ -23,6 +23,16 @@ $sigleDepart = $e['sigle_depart'] ?? 'GIT';
 // Logos : à déposer dans public/assets/images/
 $logoGauche = url('assets/images/logo-udo.jpg');
 $logoDroite = url('assets/images/logo-enspd.png');
+
+// Cachet + signature numérisés (PNG transparent) : à déposer dans public/assets/images/
+// Affichés seulement si les fichiers existent et si le document est publié.
+$racine = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
+$cachet = ($e['statut'] === 'PUBLIE' && is_file($racine . '/assets/images/cachet-enspd.png')) ? url('assets/images/cachet-enspd.png') : null;
+$signatureImg = ($e['statut'] === 'PUBLIE' && is_file($racine . '/assets/images/signature-directeur.png')) ? url('assets/images/signature-directeur.png') : null;
+
+// Nom du fichier PDF : emploi-du-temps-<filiere>-s<numero>.pdf
+$slug = strtolower(trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', (string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string) $e['libelle_filiere'])), '-'));
+$nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) ($e['numero'] ?? 0) . '.pdf';
 ?>
 <style>
 /* ===== Document officiel : écran + impression ===== */
@@ -156,6 +166,11 @@ $logoDroite = url('assets/images/logo-enspd.png');
     font-weight: 700;
 }
 
+/* --- Cachet + signature numériques --- */
+.edt-document .edt-sceau { position: relative; height: 90px; }
+.edt-document .edt-cachet { position: absolute; right: 90px; top: -4px; height: 90px; opacity: .9; }
+.edt-document .edt-sign { position: absolute; right: 10px; top: 8px; height: 60px; }
+
 @media print {
     @page { size: A4 landscape; margin: 8mm; }
     body { background: #fff !important; }
@@ -202,6 +217,12 @@ $logoDroite = url('assets/images/logo-enspd.png');
                 class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">
             <i class="fa-solid fa-print" aria-hidden="true"></i>
             Imprimer
+        </button>
+
+        <button type="button" id="btn-export-pdf" data-fichier="<?= e($nomPdf) ?>"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+            <span>Exporter en PDF</span>
         </button>
 
         <?php if ($estBrouillon): ?>
@@ -309,6 +330,7 @@ $logoDroite = url('assets/images/logo-enspd.png');
         <?php
             // Réutilisation du partial existant : aucune modification de sa structure de données.
             $ajoutUrl = null;
+            $abregerGrades = true;   // aperçu : Docteur → DR, Professeur → PR (l'éditeur garde les libellés complets)
             require VIEW_PATH . '/responsable/partials/grille.php';
         ?>
 
@@ -320,8 +342,88 @@ $logoDroite = url('assets/images/logo-enspd.png');
 
         <div class="edt-signature">
             Le Directeur
-            <div style="height: 50px"></div>
+            <div class="edt-sceau">
+                <?php if ($cachet): ?><img class="edt-cachet" src="<?= e($cachet) ?>" alt="Cachet"><?php endif; ?>
+                <?php if ($signatureImg): ?><img class="edt-sign" src="<?= e($signatureImg) ?>" alt="Signature"><?php endif; ?>
+            </div>
         </div>
     </article>
 <?php endforeach; ?>
 </div>
+
+<style>
+/* Pendant l'export PDF : rendu « feuille » sans cadre ni ombre */
+.edt-exporting .edt-document article { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important;
+    box-sizing: border-box !important; width: 1060px !important; max-width: none !important; padding: 14px 22px 10px !important; }
+.edt-exporting .edt-document .edt-bloc-entete { width: 100% !important; margin: 4px auto 8px !important; }
+.edt-exporting .edt-document .edt-colonne { flex: 1 1 0 !important; }
+.edt-exporting .edt-document .edt-entete { font-size: 12.5px !important; }
+.edt-exporting .edt-document .edt-logo { width: 84px !important; height: 84px !important; }
+.edt-exporting .edt-document .edt-ref { font-size: 12.5px !important; }
+.edt-exporting .edt-document .edt-titre h2 { font-size: 22px !important; }
+.edt-exporting .edt-document .edt-titre p { font-size: 15px !important; }
+.edt-exporting .edt-document .edt-date-publication { font-size: 13px !important; }
+.edt-exporting .edt-document .edt-table { width: 100% !important; font-size: 14px !important; }
+.edt-exporting .edt-document .edt-table th { font-size: 15px !important; padding: 6px 4px !important; }
+.edt-exporting .edt-document .edt-table td { padding: 6px 4px !important; }
+.edt-exporting .edt-document .edt-table .edt-heure { font-size: 14px !important; }
+.edt-exporting .edt-document .edt-table .edt-pause { font-size: 13px !important; }
+.edt-exporting .edt-document .edt-bilan { font-size: 14px !important; margin-top: 8px !important; }
+.edt-exporting .edt-document .edt-signature { font-size: 17px !important; margin-top: 8px !important; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script>
+(function () {
+    var bouton = document.getElementById('btn-export-pdf');
+    if (!bouton) { return; }
+
+    bouton.addEventListener('click', async function () {
+        var pages = Array.prototype.slice.call(document.querySelectorAll('.edt-document article'));
+        if (!pages.length) { return; }
+        // Bibliothèques indisponibles (hors ligne, CDN bloqué) : repli sur la boîte d'impression (« Enregistrer en PDF »)
+        if (!window.html2canvas || !window.jspdf) { window.print(); return; }
+
+        var libelle = bouton.querySelector('span');
+        var texte = libelle.textContent;
+        bouton.disabled = true;
+        libelle.textContent = 'Génération…';
+        document.body.classList.add('edt-exporting');
+
+        try {
+            var PDF = window.jspdf.jsPDF;
+            var pdf = new PDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            var L = 297, H = 210, M = 8;
+
+            for (var i = 0; i < pages.length; i++) {
+                // Police fixée à 14 px : on élargit la page (donc les colonnes) jusqu'à ce que tout tienne sur l'A4 paysage
+                // sans réduction de hauteur, pour que le PDF remplisse toute la largeur.
+                var ratio = (H - 2 * M) / (L - 2 * M);
+                var largeur = 1100;
+                for (; largeur <= 1800; largeur += 50) {
+                    pages[i].style.setProperty('width', largeur + 'px', 'important');
+                    if (pages[i].offsetHeight / largeur <= ratio) { break; }
+                }
+                var canvas = await window.html2canvas(pages[i], { scale: 3, backgroundColor: '#ffffff', useCORS: true, windowWidth: largeur + 300,
+                    onclone: function (doc) { doc.body.classList.add('edt-exporting'); } });
+                var w = L - 2 * M;
+                var h = canvas.height * w / canvas.width;
+                if (h > H - 2 * M) {            // tient toujours sur une page A4 paysage
+                    h = H - 2 * M;
+                    w = canvas.width * h / canvas.height;
+                }
+                if (i > 0) { pdf.addPage(); }
+                pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (L - w) / 2, M, w, h);
+            }
+            pdf.save(bouton.dataset.fichier || 'emploi-du-temps.pdf');
+        } catch (err) {
+            window.print();
+        } finally {
+            pages.forEach(function (p) { p.style.removeProperty('width'); });
+            document.body.classList.remove('edt-exporting');
+            bouton.disabled = false;
+            libelle.textContent = texte;
+        }
+    });
+})();
+</script>

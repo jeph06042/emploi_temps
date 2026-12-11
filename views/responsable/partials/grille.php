@@ -5,10 +5,42 @@
  *
  * @var array $grille résultat de Grille::construire()
  * @var ?string $ajoutUrl URL facultative pour programmer une séance
+ * @var bool $abregerGrades true (aperçu / PDF) : grades abrégés (Docteur → DR, Professeur → PR, …)
+ * @var bool $editable true (brouillon) : icônes Modifier / Supprimer sur chaque séance
  */
+use App\Helpers\Csrf;
 use App\Helpers\Duree;
 
 $ajoutUrl = $ajoutUrl ?? null;
+$editable = $editable ?? false;
+$abregerGrades = $abregerGrades ?? false;
+
+// Dictionnaire des grades : « libellé complet » => abréviation. Pour ajouter un grade, ajoutez simplement une ligne.
+$dictionnaireGrades = [
+    'Maître de conférences' => 'MC',
+    'Maitre de conferences' => 'MC',
+    'Chargé de cours'       => 'CC',
+    'Charge de cours'       => 'M.',
+    'Professeur'            => 'Pr.',
+    'Docteur'               => 'Dr.',
+    'Assistant'             => 'ASS',
+    'Monsieur'              => 'M.',
+    'Madame'                => 'Mme',
+];
+$abregerLabel = static function (string $label) use ($abregerGrades, $dictionnaireGrades): string {
+    if (!$abregerGrades) {
+        return $label;
+    }
+    $motif = '/^(' . implode('|', array_map(static fn ($g) => preg_quote($g, '/'), array_keys($dictionnaireGrades))) . ')(?=\s)/iu';
+    return (string) preg_replace_callback($motif, static function (array $m) use ($dictionnaireGrades): string {
+        foreach ($dictionnaireGrades as $complet => $abrege) {
+            if (mb_strtolower($complet) === mb_strtolower($m[1])) {
+                return $abrege;
+            }
+        }
+        return $m[1];
+    }, $label);
+};
 $nbCols = count($grille['jours']) + 1;
 ?>
 <table class="edt-table">
@@ -55,7 +87,7 @@ $nbCols = count($grille['jours']) + 1;
                                     <strong><?= e(mb_strtoupper($s['libelle_cours'])) ?></strong><br>
 
                                     <?php if (!empty($s['enseignants'])): ?>
-                                        <strong><?= e(implode(' / ', array_column($s['enseignants'], 'label'))) ?></strong><br>
+                                        <strong><?= e(implode(' / ', array_map($abregerLabel, array_column($s['enseignants'], 'label')))) ?></strong><br>
                                     <?php endif; ?>
 
                                     <strong>
@@ -69,6 +101,23 @@ $nbCols = count($grille['jours']) + 1;
                                         <em>
                                             <?= e(\App\Models\Planning::TYPES[$s['type_seance']] ?? $s['type_seance']) ?>
                                         </em>
+                                    <?php endif; ?>
+
+                                    <?php if ($editable && !empty($s['id_seance'])): ?>
+                                        <div class="no-print" style="margin-top:4px;display:flex;justify-content:center;gap:12px;font-size:13px">
+                                            <a href="<?= e(url('responsable/seances/' . (int) $s['id_seance'] . '/modifier')) ?>"
+                                               title="Modifier cette séance" aria-label="Modifier cette séance" class="text-navy-600 hover:text-gold-600">
+                                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                            </a>
+                                            <form method="post" action="<?= e(url('responsable/seances/' . (int) $s['id_seance'] . '/supprimer')) ?>"
+                                                  data-confirm="Supprimer cette séance ?" data-confirm-label="Supprimer" style="display:inline;margin:0">
+                                                <?= Csrf::field() ?>
+                                                <button type="submit" title="Supprimer cette séance" aria-label="Supprimer cette séance"
+                                                        style="background:none;border:0;padding:0;cursor:pointer;color:#be123c">
+                                                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                        </div>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>

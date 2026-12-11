@@ -32,14 +32,23 @@ foreach (['id_dispo', 'id_disponibilite', 'id_disp', 'id'] as $c) {
     if (array_key_exists($c, $premiereLigne)) { $cleId = $c; break; }
 }
 
-// Période : on garde les créneaux dont la période chevauche [début ; fin]
-if ($filtrePeriodeActif && $aPeriode) {
-    $rows = array_values(array_filter($rows, static function (array $r) use ($filtreDebut, $filtreFin): bool {
-        $d = substr((string) ($r['periode_debut'] ?? ''), 0, 10);
-        $f = substr((string) ($r['periode_fin'] ?? ''), 0, 10);
-        if ($d === '' || $f === '') { return false; }
-        return ($filtreFin === '' || $d <= $filtreFin) && ($filtreDebut === '' || $f >= $filtreDebut);
-    }));
+// Période affichée : celle choisie (Du / Au ou « Période d'une demande »), sinon celle de la dernière demande lancée.
+// Les disponibilités sont hebdomadaires : on les déplie date par date sur cette période (ordre chronologique).
+$periodeParDefaut = false;
+$periodeDebut = $filtreDebut;
+$periodeFin = $filtreFin;
+if ($periodeDebut === '' && $periodeFin === '' && !empty($suivi[0]['periode_debut'])) {
+    $periodeDebut = substr((string) $suivi[0]['periode_debut'], 0, 10);
+    $periodeFin = substr((string) $suivi[0]['periode_fin'], 0, 10);
+    $periodeParDefaut = true;
+} elseif ($periodeDebut === '' && $periodeFin !== '') {
+    $periodeDebut = date('Y-m-d', strtotime($periodeFin . ' -30 days'));
+} elseif ($periodeFin === '' && $periodeDebut !== '') {
+    $periodeFin = date('Y-m-d', strtotime($periodeDebut . ' +30 days'));
+}
+$modeDate = $periodeDebut !== '' && $periodeFin !== '';
+if ($modeDate && strtotime($periodeFin) - strtotime($periodeDebut) > 92 * 86400) {
+    $periodeFin = date('Y-m-d', strtotime($periodeDebut . ' +92 days'));   // plafond d'affichage : environ 3 mois
 }
 
 // Tri : ordre croissant du nom de l'enseignant (puis ordre d'arrivée), ou ordre d'arrivée seul
@@ -72,6 +81,19 @@ foreach ($rows as $r) {
 $initiales = static fn(string $prenom, string $nom): string =>
     mb_strtoupper(mb_substr(trim($prenom), 0, 1) . mb_substr(trim($nom), 0, 1));
 $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
+
+// Par enseignant (ordre alphabétique) : une seule ligne par jour déclaré, valable sur toute la période affichée
+$joursFr = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
+$parDate = [];
+if ($modeDate) {
+    foreach ($groupes as $nom => $lignes) {
+        usort($lignes, static fn(array $x, array $y): int =>
+            (($ordreJours[mb_strtolower((string) $x['jour'])] ?? 9) <=> ($ordreJours[mb_strtolower((string) $y['jour'])] ?? 9))
+            ?: strcmp((string) $x['heure_debut'], (string) $y['heure_debut']));
+        $nbD = count(array_filter($lignes, static fn(array $l): bool => $l['type_dispo'] === 'DISPONIBLE'));
+        $parDate[$nom] = ['dispo' => $nbD, 'indispo' => count($lignes) - $nbD, 'lignes' => $lignes];
+    }
+}
 ?>
 <style>
   /* ===== Collecte des disponibilités : styles autonomes (aucune recompilation Tailwind requise) ===== */
@@ -401,19 +423,48 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
         <a href="<?= e(url('responsable/disponibilites')) ?>" class="dp-btn ghost">Réinitialiser</a>
     </form>
 
-    <?php if ($filtrePeriodeActif && !$aPeriode): ?>
-        <p class="dp-note dp-warn"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Le filtre par période n'est pas appliqué : la requête du contrôleur doit renvoyer <b>periode_debut</b> et <b>periode_fin</b> pour chaque créneau.</span></p>
-    <?php endif; ?>
-
     <p class="dp-resultbar">
         <span><strong><?= count($rows) ?></strong> créneau<?= count($rows) > 1 ? 'x' : '' ?> · <strong><?= count($groupes) ?></strong> enseignant<?= count($groupes) > 1 ? 's' : '' ?></span>
-        <?php if ($filtrePeriodeActif && $aPeriode): ?>
-            <span class="dp-mini"><i class="fa-regular fa-calendar"></i> <?= $filtreDebut !== '' ? 'du ' . e($fmtDate($filtreDebut)) : '' ?> <?= $filtreFin !== '' ? 'au ' . e($fmtDate($filtreFin)) : '' ?></span>
+        <?php if ($modeDate): ?>
+            <span class="dp-mini"><i class="fa-regular fa-calendar"></i> du <?= e($fmtDate($periodeDebut)) ?> au <?= e($fmtDate($periodeFin)) ?><?= $periodeParDefaut ? ' (dernière demande)' : '' ?></span>
         <?php endif; ?>
         <span class="dp-mini"><?= $tri === 'arrivee' ? "Ordre d'arrivée" : 'Nom croissant' ?></span>
     </p>
 
-    <?php if ($rows): ?>
+    <?php if ($modeDate): ?>
+        <?php if ($parDate): ?>
+            <?php foreach ($parDate as $nom => $g): ?>
+                <?php $prem = $groupes[$nom][0]; ?>
+                <div class="dp-card" style="margin-bottom:1rem;padding:1rem">
+                    <div class="dp-head" style="margin-bottom:.6rem;align-items:center">
+                        <span class="dp-avatar"><?= e($initiales((string) $prem['prenom'], (string) $prem['nom'])) ?></span>
+                        <div>
+                            <h4 class="dp-title" style="font-size:1rem"><?= e($nom) ?></h4>
+                            <p class="dp-sub">
+                                <span class="dp-pill ok"><?= (int) $g['dispo'] ?> disponible<?= $g['dispo'] > 1 ? 's' : '' ?></span>
+                                <span class="dp-pill off"><?= (int) $g['indispo'] ?> indisponible<?= $g['indispo'] > 1 ? 's' : '' ?></span>
+                            </p>
+                        </div>
+                    </div>
+                    <table class="dp-table">
+                        <thead><tr><th>Jour</th><th>Horaire</th><th>Statut</th><th>Commentaire</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($g['lignes'] as $l): $ok = $l['type_dispo'] === 'DISPONIBLE'; ?>
+                            <tr>
+                                <td class="main" data-label="Jour"><?= e(ucfirst(mb_strtolower((string) $l['jour']))) ?></td>
+                                <td data-label="Horaire"><?= e(substr((string) $l['heure_debut'], 0, 5)) ?> – <?= e(substr((string) $l['heure_fin'], 0, 5)) ?></td>
+                                <td data-label="Statut"><span class="dp-pill <?= $ok ? 'ok' : 'off' ?>"><?= $ok ? 'Disponible' : 'Indisponible' ?></span></td>
+                                <td data-label="Commentaire"><?= !empty($l['commentaire']) ? e($l['commentaire']) : '—' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <p class="dp-vide">Aucune disponibilité déclarée sur cette période.</p>
+        <?php endif; ?>
+    <?php elseif ($rows): ?>
         <table class="dp-table">
             <thead>
                 <tr><th>Enseignant</th><?php if ($aPeriode): ?><th>Période</th><?php endif; ?><th>Jour</th><th>Horaire</th><th>Statut</th><th>Commentaire</th><?php if ($cleDate): ?><th>Reçue le</th><?php endif; ?></tr>
@@ -520,6 +571,7 @@ $fmtDate = static fn(string $d): string => date('d/m/Y', strtotime($d));
             if (!o || !o.getAttribute('data-debut')) return;
             du.value = o.getAttribute('data-debut');
             au.value = o.getAttribute('data-fin');
+            document.getElementById('form-filtre').submit();
         });
     }
     function liberer() { if (choix) choix.selectedIndex = 0; }

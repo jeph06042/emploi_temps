@@ -156,40 +156,44 @@ final class Conflits
         return $m;
     }
 
-    /** Le volume horaire programmé (séances communes comptées une fois) ne doit pas dépasser celui du cours. */
+    /**
+     * Le volume horaire ne doit pas être dépassé. Les séances étant hebdomadaires, on compte les heures réelles de la période
+     * (durée × nombre de semaines) PLUS les heures déjà épuisées par les périodes publiées du même cours.
+     */
     public static function verifierVolume(array $emploi, array $c): array
     {
         $cours = self::cours($c['id_cours']);
         if (!$cours) {
             return [];
         }
-        $total = self::secondesProgrammees($emploi, $c['id_cours'], $c['id_seance'] ?? null, ((int) (new \DateTimeImmutable($c['date']))->format('N') - 1) . '|' . $c['debut'] . '|' . $c['fin']);
+        $jour = (int) (new \DateTimeImmutable($c['date']))->format('N') - 1;
+        $total = self::secondesProgrammees($emploi, $c['id_cours'], $c['id_seance'] ?? null, $jour . '|' . $c['debut'] . '|' . $c['fin']);
         $max = (int) $cours['volume_hre'] * 3600;
         if ($total > $max) {
-            return [self::msg(self::ERREUR, 'VOLUME', "Le volume horaire de « {$cours['code_cours']} » serait dépassé : " . Duree::format($total) . ' programmées pour ' . Duree::format($max) . ' prévues.', 'VOLUME-' . $c['id_cours'])];
+            $reste = max(0, $max - ($total - self::secondesCandidate($emploi, $jour, $c)));
+            return [self::msg(self::ERREUR, 'VOLUME', "Le volume horaire de « {$cours['code_cours']} » serait dépassé : " . Duree::format($total) . ' programmées (périodes déjà publiées comprises) pour '
+                . Duree::format($max) . ' prévues. Il reste ' . Duree::format($reste) . ' à programmer sur cette période.', 'VOLUME-' . $c['id_cours'])];
         }
         return [];
     }
 
-    /** Secondes déjà programmées pour le cours (emploi + autres filières du même semestre), plus la séance candidate. */
+    private static function secondesCandidate(array $emploi, int $jour, array $c): int
+    {
+        return VolumeCours::secondesPeriode($jour, $c['debut'], $c['fin'], $emploi['date_debut'], $emploi['date_fin']);
+    }
+
+    /** Secondes déjà programmées pour le cours (cet emploi, autres filières, périodes déjà publiées), plus la séance candidate. */
     public static function secondesProgrammees(array $emploi, int $idCours, ?int $sauf, ?string $creneauCandidat = null): int
     {
-        $rows = Database::all(
-            "SELECT DISTINCT WEEKDAY(s.date_seance) AS jour, s.heure_debut, s.heure_fin
-             FROM seance s JOIN emploi_temps e ON e.id_emploi = s.id_emploi
-             WHERE s.id_cours = ? AND e.statut <> 'ARCHIVE' AND e.id_semestre = ? AND s.id_seance <> ?
-               AND (e.id_emploi = ? OR NOT (e.id_formation = ? AND e.id_filiere = ?))",
-            [$idCours, $emploi['id_semestre'], $sauf ?? 0, $emploi['id'], $emploi['id_formation'], $emploi['id_filiere']]
-        );
-        $creneaux = [];
-        foreach ($rows as $r) {
-            $creneaux[$r['jour'] . '|' . $r['heure_debut'] . '|' . $r['heure_fin']] = Duree::secondes($r['heure_debut'], $r['heure_fin']);
-        }
+        $total = array_sum(array_column(VolumeCours::sequences($emploi, $idCours, $sauf), 'sec'));
         if ($creneauCandidat !== null) {
-            [, $d, $f] = array_pad(explode('|', $creneauCandidat), 3, '');
-            $creneaux[$creneauCandidat] = Duree::secondes($d, $f);
+            [$j, $d, $f] = array_pad(explode('|', $creneauCandidat), 3, '');
+            $cle = $j . '|' . $d . '|' . $f . '|' . $emploi['date_debut'] . '|' . $emploi['date_fin'];
+            // une séance identique déjà comptée (tronc commun) ne l'est pas deux fois
+            $deja = VolumeCours::sequences($emploi, $idCours, $sauf)[$cle]['sec'] ?? 0;
+            $total += VolumeCours::secondesPeriode((int) $j, $d, $f, $emploi['date_debut'], $emploi['date_fin']) - $deja;
         }
-        return array_sum($creneaux);
+        return $total;
     }
 
     // ----------------------------------------------------------------- outils

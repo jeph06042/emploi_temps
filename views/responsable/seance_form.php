@@ -26,13 +26,14 @@ require_once __DIR__ . '/partials/ui.php';
                 $msg = $errors[$nom] ?? null;
                 $msg = is_array($msg) ? implode(' ', $msg) : $msg;
                 $cls = 'ui-input' . ($msg ? ' has-error' : '');
+                $type = $f['type'] ?? 'text';   // les champs sans type (ex. libellé libre) sont des champs texte
             ?>
             <div>
                 <label for="<?= e($nom) ?>" class="ui-label">
                     <?= e($f['label']) ?><?= !empty($f['required']) ? ' *' : '' ?>
                 </label>
 
-                <?php if ($f['type'] === 'multi'): ?>
+                <?php if ($type === 'multi'): ?>
                     <?php $cochees = array_map('strval', (array) $val); ?>
                     <div class="ui-checks">
                         <?php foreach ($f['options'] as $k => $l): ?>
@@ -47,7 +48,7 @@ require_once __DIR__ . '/partials/ui.php';
                         <?php endforeach; ?>
                     </div>
 
-                <?php elseif ($f['type'] === 'select'): ?>
+                <?php elseif ($type === 'select'): ?>
                     <select id="<?= e($nom) ?>" name="<?= e($nom) ?>" class="<?= $cls ?>">
                         <?php if ($nom === 'jour' || $nom === 'id_cours'): ?>
                             <option value="">— Choisir —</option>
@@ -62,7 +63,7 @@ require_once __DIR__ . '/partials/ui.php';
                         <?php endforeach; ?>
                     </select>
 
-                <?php elseif ($f['type'] === 'time'): ?>
+                <?php elseif ($type === 'time'): ?>
                     <input type="time" id="<?= e($nom) ?>" name="<?= e($nom) ?>" value="<?= e(substr((string) $val, 0, 5)) ?>" class="<?= $cls ?>">
 
                 <?php else: ?>

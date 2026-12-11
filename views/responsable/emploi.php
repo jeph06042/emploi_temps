@@ -5,6 +5,7 @@
  * destinée aux étudiants. Les données restent fournies par le contrôleur.
  */
 use App\Helpers\Csrf;
+use App\Helpers\Duree;
 use App\Models\Conflits;
 
 require_once __DIR__ . '/partials/ui.php';
@@ -199,8 +200,45 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
     <div class="scroll-thin overflow-x-auto" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
         <?php
             $ajoutUrl = $brouillon ? url("$base/journee") : null;
+            $editable = $brouillon;   // brouillon : modifier / supprimer directement depuis la grille
             require VIEW_PATH . '/responsable/partials/grille.php';
         ?>
+    </div>
+</section>
+
+<section class="ui-card ui-reveal" style="--i:2">
+    <div class="ui-head">
+        <span class="ui-badge gold"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+        <div>
+            <h3 class="ui-title">Volumes horaires des cours</h3>
+            <p class="ui-sub">Les séances se répètent chaque semaine : les heures comptées sont celles de toute la période. « Épuisé » = périodes déjà publiées ; « Cette période » = ce document.</p>
+        </div>
+    </div>
+    <div class="scroll-thin" style="overflow-x:auto">
+        <table class="edt-vol" style="width:100%;border-collapse:collapse;font-size:.85rem">
+            <thead>
+                <tr>
+                    <th style="text-align:left;padding:.4rem">Cours</th>
+                    <th style="padding:.4rem">Volume</th>
+                    <th style="padding:.4rem">Épuisé</th>
+                    <th style="padding:.4rem">Effectué</th>
+                    <th style="padding:.4rem">Cette période</th>
+                    <th style="padding:.4rem">Restant</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($volumes as $v): ?>
+                <tr style="border-top:1px solid rgba(148,163,184,.3);text-align:center">
+                    <td style="text-align:left;padding:.4rem"><strong><?= e($v['code']) ?></strong> · <?= e($v['libelle']) ?></td>
+                    <td><?= e(Duree::format($v['volume'])) ?></td>
+                    <td><?= e(Duree::format($v['epuise'])) ?></td>
+                    <td><?= e(Duree::format($v['effectue'])) ?></td>
+                    <td><?= e(Duree::format($v['periode'])) ?></td>
+                    <td style="font-weight:700;color:<?= $v['restant'] < 0 ? '#be123c' : ($v['restant'] === 0 ? '#059669' : 'inherit') ?>"><?= e(Duree::format(max(0, $v['restant']))) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
     </div>
 </section>
 

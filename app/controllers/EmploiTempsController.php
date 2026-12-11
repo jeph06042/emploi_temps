@@ -17,6 +17,7 @@ use App\Models\Generateur;
 use App\Models\Personne;
 use App\Models\Planning;
 use App\Models\Referentiel;
+use App\Models\VolumeCours;
 use DateTimeImmutable;
 
 /** Espace responsable pédagogique : cycle de vie des emplois du temps. */
@@ -123,11 +124,12 @@ final class EmploiTempsController extends BaseController
             }
         }
         if (!$err) {
-            $exist = Emploi::existePourCible((int) $d['id_formation'], (int) $d['id_filiere'], (int) $d['id_semestre'], ['BROUILLON', 'PUBLIE']);
+            // Seule une période qui chevauche une période existante est refusée : on peut programmer la période suivante
+            $exist = Emploi::existePourCible((int) $d['id_formation'], (int) $d['id_filiere'], (int) $d['id_semestre'], ['BROUILLON', 'PUBLIE'], null, $d['date_debut'], $d['date_fin']);
             if ($exist) {
                 $err['id_filiere'] = $exist['statut'] === 'BROUILLON'
-                    ? 'Un brouillon existe déjà pour cette formation, filière et ce semestre : ouvrez-le.'
-                    : 'Un emploi du temps est déjà publié pour cette cible : utilisez « Réviser » pour le modifier.';
+                    ? 'Un brouillon existe déjà sur cette période (ou une période qui la chevauche) : ouvrez-le.'
+                    : 'Un emploi du temps est déjà publié sur cette période (ou une période qui la chevauche) : utilisez « Réviser » pour le modifier, ou choisissez une période suivante.';
             }
         }
         if ($err) {
@@ -176,7 +178,7 @@ final class EmploiTempsController extends BaseController
             'title' => $e['libelle_filiere'] . ' · ' . $e['libelle_semestre'], 'e' => $e, 'brouillon' => $brouillon,
             'conflits' => Conflits::emploi($e), 'bilan' => Planning::bilanCours($e),
             'grille' => Grille::construire($seances, Planning::creneaux(), $lundi), 'lundi' => $lundi,
-            'semaines' => [$lundi], 'rows' => $rows, 'nbSeances' => count($seances),
+            'semaines' => [$lundi], 'rows' => $rows, 'nbSeances' => count($seances), 'volumes' => VolumeCours::pourEmploi($e),
         ], 'responsable');
     }
 
@@ -233,7 +235,7 @@ final class EmploiTempsController extends BaseController
             Session::flash('error', 'Seul un emploi du temps publié peut être révisé.');
             redirect('responsable/emplois/' . $e['id']);
         }
-        if ($autre = Emploi::existePourCible((int) $e['id_formation'], (int) $e['id_filiere'], (int) $e['id_semestre'], ['BROUILLON'])) {
+        if ($autre = Emploi::existePourCible((int) $e['id_formation'], (int) $e['id_filiere'], (int) $e['id_semestre'], ['BROUILLON'], null, $e['date_debut'], $e['date_fin'])) {
             Session::flash('warning', 'Un brouillon de révision existe déjà : le voici.');
             redirect('responsable/emplois/' . $autre['id']);
         }

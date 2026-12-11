@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Config\Database;
 use App\Helpers\DbError;
+use App\Helpers\Duree;
 use App\Helpers\Logger;
 use App\Helpers\RegleMetierException;
 use App\Helpers\Session;
@@ -22,10 +23,36 @@ final class SeancePlanningController extends BaseController
 {
     private const JOURS = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi'];
 
-    private function champs(array $e): array
+    /**
+     * Ajoute à chaque cours le temps qu'il reste à programmer : « CODE · Intitulé — reste 37h sur 45h ».
+     * Même calcul que le contrôle de volume (séances communes comptées une fois, autres filières du semestre incluses).
+     * $sauf = séance en cours de modification, pour ne pas compter ses propres heures.
+     */
+    private function coursAvecReste(array $e, array $options, ?int $sauf = null): array
     {
+        if (!$options) {
+            return $options;
+        }
+        $ids = array_map('intval', array_keys($options));
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $volumes = array_column(Database::all("SELECT id_cours, volume_hre FROM cours WHERE id_cours IN ($in)", $ids), 'volume_hre', 'id_cours');
+
+        foreach ($options as $id => $libelle) {
+            $max = (int) ($volumes[$id] ?? 0) * 3600;
+            if ($max <= 0) {
+                continue;
+            }
+            $reste = max(0, $max - Conflits::secondesProgrammees($e, (int) $id, $sauf));
+            $options[$id] = $libelle . ' — ' . ($reste > 0 ? 'reste ' . Duree::format($reste) . ' sur ' . Duree::format($max) : 'volume de ' . Duree::format($max) . ' atteint');
+        }
+        return $options;
+    }
+
+    private function champs(array $e, ?int $sauf = null, bool $avecReste = false): array
+    {
+        $cours = Planning::optionsCours($e);
         return [
-            'id_cours'       => ['label' => 'Cours', 'type' => 'select', 'required' => true, 'options' => Planning::optionsCours($e), 'full' => true],
+            'id_cours'       => ['label' => 'Cours', 'type' => 'select', 'required' => true, 'options' => $avecReste ? $this->coursAvecReste($e, $cours, $sauf) : $cours, 'full' => true],
             'jour'           => ['label' => 'Jour', 'type' => 'select', 'required' => true, 'options' => self::JOURS],
             'id_creneau'     => ['label' => 'Créneau type', 'type' => 'select', 'options' => Planning::optionsCreneaux(), 'ignore' => true, 'hint' => 'Remplit les heures ci-dessous ; ajustables.'],
             'heure_debut'    => ['label' => 'Début', 'type' => 'time', 'required' => true],
@@ -56,7 +83,7 @@ final class SeancePlanningController extends BaseController
         $pleins = array_map('intval', array_keys(array_filter($occupation, fn ($l) => count($l) >= $nbCreneaux)));
 
         $this->view('responsable/seance_form', [
-            'title' => $titre, 'intro' => $intro, 'action' => $action, 'fields' => $this->champs($e),
+            'title' => $titre, 'intro' => $intro, 'action' => $action, 'fields' => $this->champs($e, $sauf, true),
             'values' => $values, 'errors' => $err, 'occupation' => $occupation, 'pleins' => $pleins,
             'cancel' => url('responsable/emplois/' . $e['id']), 'submit' => 'Vérifier et enregistrer',
         ], 'responsable');
@@ -173,7 +200,7 @@ final class SeancePlanningController extends BaseController
             'title' => 'Programmer une journée',
             'intro' => $e['libelle_filiere'] . ' · ' . $e['libelle_semestre'] . ' · du ' . date_courte($e['date_debut']) . ' au ' . date_courte($e['date_fin']),
             'action' => url('responsable/emplois/' . $e['id'] . '/journee'), 'jours' => self::JOURS, 'creneaux' => Planning::creneaux(),
-            'cours' => Planning::optionsCours($e), 'salles' => Planning::optionsSalles(), 'types' => Planning::TYPES, 'enseignants' => Planning::optionsEnseignants(),
+            'cours' => $this->coursAvecReste($e, Planning::optionsCours($e)), 'salles' => Planning::optionsSalles(), 'types' => Planning::TYPES, 'enseignants' => Planning::optionsEnseignants(),
             'values' => $old ?: ['jour' => $jour], 'errors' => $err, 'occupation' => $occupation, 'pleins' => $pleins,
             'cancel' => url('responsable/emplois/' . $e['id']), 'urlSeance' => url('responsable/emplois/' . $e['id'] . '/seances/nouveau'),
         ], 'responsable');

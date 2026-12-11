@@ -1,0 +1,47 @@
+AUTOMATISATION DES NOTIFICATIONS - APPLICATION EMPLOI DU TEMPS
+
+CONTENU
+- bin\envoyer_notifications.php : script PHP fourni, conserve sans modification.
+- run_mail.bat : lance PHP et ajoute la sortie dans storage\worker.log.
+- run_mail.vbs : lance le fichier BAT sans afficher de fenetre CMD.
+- storage\ : dossier de destination du journal (le BAT le cree s'il manque).
+
+INSTALLATION (configuration actuelle XAMPP)
+1. Sauvegardez votre dossier actuel emploi_temps.
+2. Copiez le contenu de ce ZIP dans le dossier racine du projet :
+   C:\xampp\htdocs\emploi_temps\
+   Le fichier PHP doit donc se trouver ici :
+   C:\xampp\htdocs\emploi_temps\bin\envoyer_notifications.php
+3. Verifiez que PHP CLI existe ici :
+   C:\xampp\php\php.exe
+4. Testez d'abord le BAT manuellement par double-clic :
+   run_mail.bat
+   Consultez ensuite storage\worker.log pour voir le resultat.
+5. Testez ensuite le lanceur invisible :
+   run_mail.vbs
+   Il ne doit pas afficher de fenetre CMD. Consultez le meme journal.
+
+PLANIFICATEUR DE TACHES WINDOWS
+Dans la tache « EDT Envoi planifié », onglet Actions, remplacez l'action par :
+
+Programme/script :
+C:\Windows\System32\wscript.exe
+
+Ajouter des arguments :
+"C:\xampp\htdocs\emploi_temps\run_mail.vbs"
+
+Commencer dans :
+C:\xampp\htdocs\emploi_temps
+
+Conservez le declencheur actuel (toutes les minutes) si c'est bien le comportement souhaite.
+Dans Parametres, choisissez « Ne pas demarrer une nouvelle instance » si la tache est deja en cours.
+
+IMPORTANT
+- Ces chemins correspondent a l'installation indiquee dans la conversation. Si XAMPP ou le projet est installe ailleurs, adaptez les chemins dans run_mail.bat et run_mail.vbs.
+- Faites un test manuel et verifiez worker.log avant de reactiver la tache planifiee.
+- Le script PHP doit rester dans bin\envoyer_notifications.php, car il calcule la racine du projet avec dirname(__DIR__).
+- Le lancement masque uniquement la fenetre. Il ne corrige pas une erreur SMTP, Gmail, WhatsApp, base de donnees ou configuration PHP. Consultez storage\worker.log en cas d'echec.
+- Ne publiez jamais les mots de passe Gmail, mots de passe d'application, cles API ou fichiers de configuration contenant des secrets.
+
+HEBERGEMENT EN LIGNE
+Ces fichiers BAT/VBS sont uniquement destines a Windows en local. Sur un hebergement Linux, configurez une tache Cron depuis le panneau de l'hebergeur pour executer le script PHP CLI chaque minute, avec le chemin PHP et le chemin absolu du projet fournis par l'hebergeur. N'utilisez pas le lanceur VBS en production Linux.
