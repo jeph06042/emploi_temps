@@ -1,0 +1,12 @@
+
+{
+    "name": "jeph06042/emploi-temps",
+    "description": "Application de gestion des emplois du temps",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-mbstring": "*"
+    }
+}
