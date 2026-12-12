@@ -1,4 +1,6 @@
 <?php /** Interactions globales (V2) : chargé en fin de <body> par app.php et guest.php. */ ?>
+<!-- Statistiques de visite EthioDeploy (visiteurs, pages vues) -->
+<script defer src="https://ethiodeploy.com/beacon.js" data-project="emploi-temps"></script>
 <script>
 (function () {
   'use strict';

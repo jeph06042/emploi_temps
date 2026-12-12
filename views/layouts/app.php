@@ -17,7 +17,7 @@ $inst        = Config::get('app.institution');
 <body class="app-body font-sans text-slate-800 antialiased">
 <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-gold-400 focus:px-3 focus:py-2 focus:text-navy-900">Aller au contenu</a>
 
-<div class="min-h-screen lg:flex">
+<div class="app-shell flex min-h-screen" style="min-height:100dvh">
   <div id="sidebar-overlay" class="no-print fixed inset-0 z-30 hidden bg-navy-950/60 lg:hidden"></div>
 
   <!-- Menu latéral -->
@@ -141,9 +141,7 @@ $inst        = Config::get('app.institution');
       </div>
     </main>
 
-    <footer class="app-foot no-print px-6 py-4 text-xs text-slate-500">
-      <?= e($inst['ecole']) ?> — <?= e($inst['universite']) ?> · <?= e(Config::get('app.name')) ?>
-    </footer>
+    <?php require VIEW_PATH . '/layouts/partials/footer.php'; ?>
   </div>
 </div>
 
