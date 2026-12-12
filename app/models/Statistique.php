@@ -26,6 +26,14 @@ final class Statistique
             'cours'        => self::un('SELECT COUNT(*) FROM cours'),
             'publies'      => self::un("SELECT COUNT(*) FROM emploi_temps WHERE statut = 'PUBLIE'"),
             'actions_24h'  => self::un('SELECT COUNT(*) FROM journal_action WHERE date_action >= NOW() - INTERVAL 1 DAY'),
+            // Nombre d'actions journalisées par jour sur les 7 derniers jours (la vue complète les jours vides à 0)
+            'activite_7j'  => Database::all(
+                'SELECT DATE(date_action) AS jour, COUNT(*) AS n
+                   FROM journal_action
+                  WHERE date_action >= CURDATE() - INTERVAL 6 DAY
+                  GROUP BY DATE(date_action)
+                  ORDER BY jour'
+            ),
         ];
     }
 
