@@ -189,22 +189,42 @@ $signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? ur
 }
 </style>
 <style>
-/* Écran étroit : le document garde sa mise en page de feuille, on le fait défiler horizontalement */
-.edt-viewport { width: 100%; overflow-x: auto; }
-.edt-document article { min-width: 880px; margin-bottom: 2rem; padding: 36px 40px 40px; background: #fff;
+/* Responsive : la feuille garde sa mise en page A4 paysage (1100 px), elle est mise à l'échelle de l'écran puis zoomable */
+.edt-viewport { width: 100%; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+.edt-fit { position: relative; margin: 0 auto; }
+.edt-stage { width: 1100px; transform-origin: 0 0; }
+.edt-document article { min-width: 0; margin-bottom: 2rem; padding: 36px 40px 40px; background: #fff;
     border: 1px solid #e2e8f0; border-radius: .75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
 .edt-document .edt-table td > div { margin-bottom: .5rem; line-height: 1.25; }
 .edt-document .edt-table td > div:last-child { margin-bottom: 0; }
-@media print { .edt-viewport { overflow: visible; } .edt-document article { min-width: 0; } }
+.edt-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 1rem; }
+.edt-zoom { display: inline-flex; align-items: center; gap: .35rem; }
+.edt-zoom output { min-width: 3.2rem; text-align: center; font-weight: 700; font-size: .85rem; }
+@media print {
+    .edt-viewport { overflow: visible; }
+    .edt-fit { width: auto !important; height: auto !important; }
+    .edt-stage { width: auto !important; transform: none !important; }
+}
+.edt-exporting .edt-viewport { overflow: visible !important; }
+.edt-exporting .edt-fit { width: auto !important; height: auto !important; }
+.edt-exporting .edt-stage { width: auto !important; transform: none !important; }
 </style>
-<div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:1rem">
+<div class="no-print edt-toolbar">
+    <div class="edt-zoom" role="group" aria-label="Zoom">
+        <button type="button" class="ui-btn ghost" data-zoom="out" aria-label="Dézoomer"><i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i></button>
+        <output id="edt-zoom-label" aria-live="polite">100 %</output>
+        <button type="button" class="ui-btn ghost" data-zoom="in" aria-label="Zoomer"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
+        <button type="button" class="ui-btn ghost" data-zoom="fit"><i class="fa-solid fa-expand" aria-hidden="true"></i><span>Ajuster</span></button>
+    </div>
     <button type="button" id="btn-export-pdf" class="ui-btn" data-fichier="<?= e($nomPdf) ?>">
         <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
         <span>Télécharger en PDF</span>
     </button>
 </div>
 
-<div class="edt-viewport">
+<div class="edt-viewport" id="edt-viewport">
+<div class="edt-fit" id="edt-fit">
+<div class="edt-stage" id="edt-stage">
 <div class="edt-document">
 <?php foreach ($documents as $element): ?>
     <?php
@@ -296,6 +316,8 @@ $signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? ur
 <?php endforeach; ?>
 </div>
 </div>
+</div>
+</div>
 
 <style>
 /* Pendant l'export PDF : rendu « feuille » sans cadre ni ombre */
@@ -367,9 +389,56 @@ $signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? ur
         } finally {
             pages.forEach(function (p) { p.style.removeProperty('width'); });
             document.body.classList.remove('edt-exporting');
+            if (window.edtRelayout) { window.edtRelayout(); }
             bouton.disabled = false;
             libelle.textContent = texte;
         }
     });
+})();
+</script>
+<script>
+(function () {
+    var vp = document.getElementById('edt-viewport'), fit = document.getElementById('edt-fit'),
+        stage = document.getElementById('edt-stage'), lbl = document.getElementById('edt-zoom-label');
+    if (!vp || !fit || !stage) { return; }
+    var NAT = 1100, MIN = 0.2, MAX = 3, scale = 1, auto = true;
+
+    function fitScale() { return Math.min(1, vp.clientWidth / NAT); }
+    function apply() {
+        stage.style.transform = 'scale(' + scale + ')';
+        fit.style.width = (NAT * scale) + 'px';
+        fit.style.height = (stage.offsetHeight * scale) + 'px';
+        lbl.textContent = Math.round(scale * 100) + ' %';
+    }
+    function set(s) {
+        var ancien = scale, cx = (vp.scrollLeft + vp.clientWidth / 2) / (NAT * ancien), cy = (vp.scrollTop + vp.clientHeight / 2) / (stage.offsetHeight * ancien);
+        scale = Math.max(MIN, Math.min(MAX, s));
+        apply();
+        vp.scrollLeft = cx * NAT * scale - vp.clientWidth / 2;
+        vp.scrollTop = cy * stage.offsetHeight * scale - vp.clientHeight / 2;
+    }
+    function relayout() { if (auto) { scale = fitScale(); } apply(); }
+    window.edtRelayout = relayout;
+
+    document.querySelectorAll('[data-zoom]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var a = b.getAttribute('data-zoom');
+            if (a === 'fit') { auto = true; scale = fitScale(); apply(); vp.scrollLeft = 0; return; }
+            auto = false; set(scale * (a === 'in' ? 1.25 : 0.8));
+        });
+    });
+
+    // Pincement à deux doigts
+    var d0 = 0, s0 = 1;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    vp.addEventListener('touchstart', function (ev) { if (ev.touches.length === 2) { d0 = dist(ev.touches); s0 = scale; } }, { passive: true });
+    vp.addEventListener('touchmove', function (ev) {
+        if (ev.touches.length === 2 && d0) { ev.preventDefault(); auto = false; set(s0 * dist(ev.touches) / d0); }
+    }, { passive: false });
+    vp.addEventListener('touchend', function () { d0 = 0; }, { passive: true });
+
+    window.addEventListener('resize', relayout);
+    window.addEventListener('load', relayout);
+    relayout();
 })();
 </script>
