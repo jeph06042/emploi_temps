@@ -15,5 +15,5 @@ $nomPdf = 'mon-emploi-du-temps.pdf';
 <?php if (!$documents): ?>
   <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-regular fa-calendar" aria-hidden="true"></i></span><strong>Aucune séance</strong>Aucune séance publiée ne vous est affectée pour le moment.</div></section>
 <?php else: ?>
-  <?php require VIEW_PATH . '/layout/partials/edt_document.php'; ?>
+  <?php require VIEW_PATH . '/layouts/partials/edt_document.php'; ?>
 <?php endif; ?>

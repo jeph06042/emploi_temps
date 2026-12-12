@@ -18,5 +18,5 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
 <?php elseif ($vide): ?>
   <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-regular fa-calendar" aria-hidden="true"></i></span><strong>Emploi du temps vide</strong>L'emploi du temps publié ne contient aucune séance.</div></section>
 <?php else: ?>
-  <?php require VIEW_PATH . '/layout/partials/edt_document.php'; ?>
+  <?php require VIEW_PATH . '/layouts/partials/edt_document.php'; ?>
 <?php endif; ?>
