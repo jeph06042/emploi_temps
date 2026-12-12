@@ -15,8 +15,20 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
-    http_response_code(403);
-    exit('Script réservé à la ligne de commande.');
+    // En production, le worker peut être déclenché par GitHub Actions via une URL protégée.
+    // Le secret est stocké dans EthioDeploy (CRON_SECRET), jamais dans le dépôt Git.
+    $secret = (string) (getenv('CRON_SECRET') ?: '');
+    $authorization = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+    $methode = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+
+    if ($methode !== 'POST' || $secret === '' || !hash_equals('Bearer ' . $secret, $authorization)) {
+        http_response_code(403);
+        exit("Accès refusé.\n");
+    }
+
+    header('Content-Type: text/plain; charset=utf-8');
+    ignore_user_abort(true); // le traitement continue même si GitHub coupe la connexion
+    @set_time_limit(120);
 }
 
 $racine = dirname(__DIR__);
@@ -62,6 +74,9 @@ try {
 
 $debut   = time();
 $budget  = (int) Config::get('app.notifications.duree_max_s', 50);
+if (PHP_SAPI !== 'cli') {
+    $budget = min($budget, 40); // en HTTP, nginx coupe à 60 s : on garde de la marge
+}
 $maxTent = (int) Config::get('app.notifications.max_tentatives', 3);
 $pauseWa = (int) Config::get('app.notifications.pause_whatsapp_s', 4);
 $envoyes = 0;
