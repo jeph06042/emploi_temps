@@ -5,9 +5,12 @@ namespace App\Controllers;
 
 use App\Helpers\Auth;
 use App\Helpers\Csrf;
+use App\Helpers\Grille;
 use App\Helpers\Logger;
 use App\Helpers\Session;
+use App\Models\Emploi;
 use App\Models\EspaceEtudiant;
+use App\Models\Planning;
 
 final class EspaceEtudiantController extends BaseController
 {
@@ -31,14 +34,33 @@ final class EspaceEtudiantController extends BaseController
         ], 'etudiant');
     }
 
+    /** Emploi du temps publié : même document officiel que l'aperçu du responsable, en lecture seule + PDF. */
     public function emploi(): void
     {
         $profil = $this->profilOu404();
         $emploi = EspaceEtudiant::emploi($this->pers());
-        $seances = $emploi ? EspaceEtudiant::seances($this->pers()) : [];
+        $documents = [];
+        $vide = false;
+
+        if ($emploi) {
+            $id = (int) ($emploi['id'] ?? $emploi['id_emploi'] ?? 0);
+            $e = $id > 0 ? Emploi::trouver($id) : null;
+            if ($e && $e['statut'] === 'PUBLIE') {
+                $seances = Planning::seances($id);
+                $vide = $seances === [];
+                if (!$vide) {
+                    $documents[] = [
+                        'e'      => $e,
+                        'grille' => Grille::construire($seances, Planning::creneaux(), Grille::lundi($e['date_debut'])),
+                        'bilan'  => Planning::bilanCours($e),
+                    ];
+                }
+            }
+        }
+
         $this->view('etudiant/emploi', [
             'title' => 'Mon emploi du temps', 'profil' => $profil,
-            'emploi' => $emploi, 'seances' => $seances,
+            'documents' => $documents, 'vide' => $vide, 'publie' => $emploi !== null,
         ], 'etudiant');
     }
 

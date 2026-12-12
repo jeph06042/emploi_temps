@@ -5,27 +5,58 @@ namespace App\Controllers;
 
 use App\Config\Database;
 use App\Helpers\Auth;
+use App\Helpers\Grille;
 use App\Helpers\Logger;
 use App\Helpers\Session;
+use App\Models\Emploi;
 use App\Models\EspaceEnseignant;
+use App\Models\Planning;
 
 final class EspaceEnseignantController extends BaseController
 {
     private function pers(): int { return (int) Auth::persId(); }
 
+    /**
+     * Mon emploi du temps : un document officiel par emploi du temps publié où j'interviens
+     * (donc par filière / semestre), limité à mes séances. Lecture seule + téléchargement PDF.
+     */
     public function emploi(): void
     {
-        $f = [
-            'debut' => trim((string)($_GET['debut'] ?? '')),
-            'fin' => trim((string)($_GET['fin'] ?? '')),
-        ];
-        if (($f['debut'] !== '' && !$this->dateValide($f['debut'])) || ($f['fin'] !== '' && !$this->dateValide($f['fin'])) || ($f['debut'] && $f['fin'] && $f['debut'] > $f['fin'])) {
-            $f = ['debut'=>'','fin'=>''];
-            Session::flash('error', 'La période sélectionnée est invalide.');
+        $pers = $this->pers();
+        $ids = array_column(Database::all(
+            "SELECT DISTINCT s.id_emploi AS id
+             FROM seance s
+             JOIN seance_enseignant se ON se.id_seance = s.id_seance
+             JOIN emploi_temps et ON et.id_emploi = s.id_emploi
+             WHERE se.id_pers = ? AND et.statut = 'PUBLIE'",
+            [$pers]
+        ), 'id');
+
+        $creneaux = Planning::creneaux();
+        $documents = [];
+        foreach ($ids as $id) {
+            $e = Emploi::trouver((int) $id);
+            if (!$e) {
+                continue;
+            }
+            // Le cumul d'heures est calculé sur tout l'emploi (Planning::seances) avant de ne garder que mes séances.
+            $mes = array_values(array_filter(
+                Planning::seances((int) $id),
+                static fn (array $s): bool => in_array($pers, array_column($s['enseignants'], 'id'), true)
+            ));
+            if (!$mes) {
+                continue;
+            }
+            $documents[] = [
+                'e'      => $e,
+                'grille' => Grille::construire($mes, $creneaux, Grille::lundi($e['date_debut'])),
+                'bilan'  => null,   // le bilan « EC prévus / programmés » concerne tout l'emploi, pas un enseignant
+            ];
         }
-        $this->view('enseignant/emploi', [
-            'title'=>'Mon emploi du temps', 'seances'=>EspaceEnseignant::seances($this->pers(),$f), 'f'=>$f
-        ], 'enseignant');
+        usort($documents, static fn (array $a, array $b): int =>
+            [$a['e']['libelle_filiere'], $a['e']['numero'] ?? 0] <=> [$b['e']['libelle_filiere'], $b['e']['numero'] ?? 0]);
+
+        $this->view('enseignant/emploi', ['title' => 'Mon emploi du temps', 'documents' => $documents], 'enseignant');
     }
 
     public function cours(): void
