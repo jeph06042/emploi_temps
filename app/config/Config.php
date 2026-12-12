@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 namespace App\Config;
-
+//171c9836cf596cef615cee9eb79cca77f45169770423ab444cb2da89d6b42145
 /** Accès aux fichiers de configuration par notation pointée : Config::get('app.session.name'). */
 final class Config
 {

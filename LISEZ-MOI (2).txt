@@ -1,0 +1,69 @@
+AUTOMATISATION DES NOTIFICATIONS — ETHIODEPLOY
+
+OBJECTIF
+Le traitement PHP existant est exécuté automatiquement toutes les 5 minutes.
+GitHub Actions appelle une URL protégée sur EthioDeploy. Le mot de passe secret
+n'est ni placé dans l'URL ni enregistré dans le dépôt.
+
+CONTENU DU DOSSIER
+- bin/envoyer_notifications.php : worker PHP d'origine, adapté pour accepter
+  soit l'exécution CLI, soit une requête HTTP POST munie du secret.
+- public/cron-notifications.php : point d'entrée HTTP protégé.
+- .github/workflows/notifications.yml : déclenchement GitHub Actions toutes les
+  5 minutes et déclenchement manuel.
+
+INSTALLATION DANS LE PROJET
+1. Fais une copie de sauvegarde du projet.
+2. Copie les dossiers bin/, public/ et .github/ de cette archive dans la racine
+   de ton projet emploi_temps, en fusionnant les dossiers existants.
+3. Vérifie que le worker se trouve bien à :
+   bin/envoyer_notifications.php
+4. Vérifie que le point d'entrée web se trouve à :
+   public/cron-notifications.php
+5. Ne supprime pas les autres fichiers de ton projet.
+
+CONFIGURER LE SECRET DANS ETHIODEPLOY
+1. Ouvre le projet emploi_temps > Variables d'environnement.
+2. Ajoute une variable nommée CRON_SECRET.
+3. Comme valeur, utilise une chaîne aléatoire longue (au moins 32 octets).
+   Sous PowerShell, tu peux en générer une avec :
+   [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+4. Enregistre la variable et redéploie l'application si EthioDeploy le demande.
+
+CONFIGURER LE MÊME SECRET DANS GITHUB
+1. Ouvre https://github.com/jeph06042/emploi_temps
+2. Va dans Settings > Secrets and variables > Actions.
+3. Clique sur New repository secret.
+4. Nom : EDT_CRON_SECRET
+5. Valeur : exactement la même valeur que CRON_SECRET dans EthioDeploy.
+6. Enregistre.
+
+DÉPLOIEMENT
+1. Ajoute les trois éléments au dépôt local, sans remplacer les autres fichiers.
+2. Depuis la racine du projet, exécute :
+   git add bin/envoyer_notifications.php public/cron-notifications.php .github/workflows/notifications.yml
+   git commit -m "Automatiser les notifications sur EthioDeploy"
+   git push origin main
+3. Attends que le nouveau déploiement EthioDeploy soit réussi.
+
+TEST MANUEL
+1. Sur GitHub, ouvre le dépôt > Actions.
+2. Sélectionne « Traitement automatique des notifications ».
+3. Clique sur Run workflow > Run workflow.
+4. Ouvre l'exécution et vérifie que l'étape de déclenchement réussit.
+5. Consulte les journaux EthioDeploy et la table des envois pour confirmer le résultat.
+
+FONCTIONNEMENT AUTOMATIQUE
+Le workflow est programmé toutes les 5 minutes. GitHub Actions peut parfois
+retarder l'exécution : ce n'est pas une garantie d'exécution à la seconde près.
+Le verrou GET_LOCK déjà présent dans le worker évite les traitements concurrents.
+
+SÉCURITÉ ET LIMITES
+- Ne mets jamais le secret dans le code, dans l'URL ou dans un commit.
+- N'envoie pas le secret dans une capture d'écran.
+- Le point d'entrée refuse les requêtes GET et les POST sans Bearer token valide.
+- Les fichiers BAT/VBS Windows ne sont pas utilisés sur EthioDeploy.
+- Cette adaptation suppose que les variables Gmail et la configuration PDO/MySQL
+  de l'application sont déjà correctes sur EthioDeploy.
+- GitHub Actions utilise l'heure UTC pour les horaires cron, mais ici le rythme
+  est simplement toutes les 5 minutes.

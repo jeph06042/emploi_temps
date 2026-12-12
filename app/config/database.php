@@ -25,9 +25,8 @@ final class Database
                     PDO::ATTR_EMULATE_PREPARES   => false,   // vraies requêtes préparées côté serveur
                 ]);
             } catch (PDOException $e) {
-                // Ne jamais exposer l'hôte ou les identifiants dans le message
-                error_log('Connexion BD impossible : ' . $e->getMessage());
-                throw new RuntimeException('Connexion à la base de données impossible.');
+                error_log('Erreur PDO : ' . $e->getMessage());
+                throw new RuntimeException('Connexion à la base de données impossible.', 0, $e);
             }
         }
         return self::$pdo;
