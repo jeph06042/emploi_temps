@@ -19,7 +19,8 @@ return [
         'password_min_length' => 10,
     ],
 
-    // Envoi des notifications hors application (module 7, suite). Les secrets vont dans app/config/local.php.
+    // Envoi des notifications hors application (module 7, suite). Les secrets vont dans les variables d'environnement
+    // (production) ou dans app/config/local.php (local, non versionné).
     'notifications' => [
         'url_application' => getenv('APP_URL') ?: 'http://localhost/emploi_temps/public',   // utilisée dans les liens des messages
         'indicatif'       => '237',
@@ -36,8 +37,14 @@ return [
         'duree_max_s'             => 50,
         'pause_whatsapp_s'        => 4,
         'mail' => [
-            'actif' => false, 'host' => 'smtp.gmail.com', 'port' => 587, 'secure' => 'tls',
-            'user' => '', 'password' => '', 'from_email' => '', 'from_nom' => 'EDT Universitaire',
+            'actif'      => (bool) getenv('MAIL_USER'),   // actif seulement si MAIL_USER est défini
+            'host'       => 'smtp.gmail.com',
+            'port'       => 587,
+            'secure'     => 'tls',
+            'user'       => getenv('MAIL_USER') ?: '',
+            'password'   => getenv('MAIL_PASSWORD') ?: '',
+            'from_email' => getenv('MAIL_USER') ?: '',
+            'from_nom'   => 'EDT Universitaire',
         ],
         'whatsapp' => [
             'actif' => false, 'url' => 'http://localhost:3000', 'cle_api' => '', 'session' => 'default',
