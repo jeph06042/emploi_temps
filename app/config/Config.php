@@ -20,8 +20,8 @@ final class Config
             'host'     => getenv('DB_HOST')     ?: 'localhost',
             'port'     => (int) (getenv('DB_PORT') ?: 3306),
             'name'     => getenv('DB_NAME')     ?: 'emploi_temps',
-            'user'     => getenv('DB_USER')     ?: 'root',
-            'password' => getenv('DB_PASSWORD') ?: '',
+            'user'     => getenv('DB_USER')     ?: 'edt',
+            'password' => getenv('DB_PASS') ?: '',
             'charset'  => 'utf8mb4',
         ];
 
