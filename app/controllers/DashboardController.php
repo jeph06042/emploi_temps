@@ -21,6 +21,11 @@ final class DashboardController extends BaseController
     {
         $this->view('enseignant/dashboard', ['title' => 'Tableau de bord', 'stats' => Statistique::enseignant((int) Auth::persId())], 'enseignant');
     }
+    
+    public function directeur(): void
+    {
+        $this->view('directeur/dashboard', ['title' => 'Tableau de bord', 'stats' => Statistique::directeur((int) Auth::persId())], 'directeur');
+    }
 
     public function etudiant(): void
     {

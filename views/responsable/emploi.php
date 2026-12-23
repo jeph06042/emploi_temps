@@ -32,7 +32,15 @@ $avert = array_values(array_filter(
 ));
 
 $base = 'responsable/emplois/' . $e['id'];
-$peutPublier = $brouillon && $nbSeances > 0 && !$erreurs;
+
+// Workflow directeur : $validation = dernière ligne de validation_edt (ou null), fournie par le contrôleur.
+$validation = $validation ?? null;
+$enAttente = $brouillon && ($validation['statut'] ?? '') === 'soumis';
+$rejete = $brouillon && ($validation['statut'] ?? '') === 'rejete';
+$modifiable = $brouillon && !$enAttente;   // verrouillé pendant l'examen par le directeur
+$peutSoumettre = $modifiable && $nbSeances > 0 && !$erreurs;
+if ($enAttente) { $ton = 'wait'; $libelle = 'En attente de signature'; }
+if ($rejete) { $ton = 'mute'; $libelle = 'Rejeté par le directeur'; }
 
 $prevus = (int) $bilan['prevus'];
 $programmes = (int) $bilan['programmes'];
@@ -61,8 +69,20 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
         </div>
     </div>
 
+    <?php if ($enAttente): ?>
+        <p class="ui-alert warn" role="status">
+            <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+            <span>Envoyé au directeur le <?= e(date('d/m/Y à H:i', strtotime($validation['soumis_le']))) ?>. La grille est verrouillée jusqu'à sa décision.</span>
+        </p>
+    <?php elseif ($rejete): ?>
+        <p class="ui-alert err" role="alert">
+            <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+            <span>Rejeté par le directeur : <?= e($validation['motif']) ?>. Corrigez puis renvoyez.</span>
+        </p>
+    <?php endif; ?>
+
     <div class="ui-toolbar" style="margin-top:1rem">
-        <?php if ($brouillon): ?>
+        <?php if ($modifiable): ?>
             <a href="<?= e(url("$base/journee")) ?>" class="ui-btn">
                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
                 Programmer une journée
@@ -79,17 +99,17 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
             Aperçu officiel
         </a>
 
-        <?php if ($brouillon): ?>
+        <?php if ($modifiable): ?>
             <form method="post"
-                  action="<?= e(url("$base/publier")) ?>"
-                  data-confirm="Publier cet emploi du temps ? Il deviendra consultable par les étudiants concernés."
-                  data-confirm-label="Publier">
+                  action="<?= e(url("$base/soumettre")) ?>"
+                  data-confirm="Envoyer au directeur ? La grille sera verrouillée jusqu'à sa décision."
+                  data-confirm-label="Envoyer">
                 <?= Csrf::field() ?>
                 <button type="submit"
-                        <?= $peutPublier ? '' : 'disabled title="' . e($nbSeances === 0 ? 'Programmez au moins une séance' : 'Résolvez les conflits bloquants avant de publier') . '"' ?>
+                        <?= $peutSoumettre ? '' : 'disabled title="' . e($nbSeances === 0 ? 'Programmez au moins une séance' : 'Résolvez les conflits bloquants avant l’envoi') . '"' ?>
                         class="ui-btn green">
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                    Publier pour les étudiants
+                    Envoyer au directeur
                 </button>
             </form>
 
@@ -107,7 +127,7 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
         <?php elseif ($e['statut'] === 'PUBLIE'): ?>
             <form method="post"
                   action="<?= e(url("$base/reviser")) ?>"
-                  data-confirm="Créer un brouillon de révision ? La version publiée restera visible par les étudiants jusqu'à la publication de la nouvelle version."
+                  data-confirm="Créer un brouillon de révision ? La version publiée restera visible par les étudiants jusqu'à la signature de la nouvelle version par le directeur."
                   data-confirm-label="Créer la révision">
                 <?= Csrf::field() ?>
                 <button type="submit" class="ui-btn gold">
@@ -199,8 +219,8 @@ $avancement = $prevus > 0 ? min(100, (int) round($programmes * 100 / $prevus)) :
 
     <div class="scroll-thin overflow-x-auto" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
         <?php
-            $ajoutUrl = $brouillon ? url("$base/journee") : null;
-            $editable = $brouillon;   // brouillon : modifier / supprimer directement depuis la grille
+            $ajoutUrl = $modifiable ? url("$base/journee") : null;
+            $editable = $modifiable;   // brouillon : modifier / supprimer directement depuis la grille
             require VIEW_PATH . '/responsable/partials/grille.php';
         ?>
     </div>

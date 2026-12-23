@@ -8,8 +8,8 @@ use App\Config\Config;
 /** État d'authentification stocké en session. */
 final class Auth
 {
-    private const ESPACES = ['ADMIN' => 'admin', 'RESPONSABLE' => 'responsable', 'ENSEIGNANT' => 'enseignant', 'ETUDIANT' => 'etudiant'];
-    private const PRIORITE = ['ADMIN', 'RESPONSABLE', 'ENSEIGNANT', 'ETUDIANT'];
+    private const ESPACES = ['ADMIN' => 'admin', 'RESPONSABLE' => 'responsable', 'ENSEIGNANT' => 'enseignant', 'ETUDIANT' => 'etudiant', 'DIRECTEUR' => 'directeur'];
+    private const PRIORITE = ['ADMIN', 'RESPONSABLE', 'ENSEIGNANT', 'ETUDIANT','DIRECTEUR'];
 
     public static function login(array $user, array $roles): void
     {

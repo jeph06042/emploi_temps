@@ -26,6 +26,24 @@ final class UtilisateurController extends BaseController
                 'hint' => 'L\'utilisateur peut aussi se connecter avec son adresse e-mail.'];
     }
 
+    /** Vrai si un autre compte actif est déjà Directeur */
+    private function directeurPris(array $rolesActuels = []): bool
+    {
+        return !in_array('DIRECTEUR', $rolesActuels, true)
+            && Compte::compter(['q' => '', 'statut' => '1', 'role' => 'DIRECTEUR']) > 0;
+    }
+
+    private function erreurDirecteur(array $roles, array $rolesActuels = []): ?string
+    {
+        if (!in_array('DIRECTEUR', $roles, true)) {
+            return null;
+        }
+        if (count($roles) > 1) {
+            return 'Le Directeur ne peut pas cumuler d\'autre rôle.';
+        }
+        return $this->directeurPris($rolesActuels) ? 'Il y a déjà un Directeur actif.' : null;
+    }
+
     public function index(): void
     {
         $f = [
@@ -41,7 +59,7 @@ final class UtilisateurController extends BaseController
         foreach ($rows as &$r) {
             $id = (int) $r['id'];
             $r['roles'] = $r['roles'] ?? '';
-            $r['_actions'] = [['label' => 'Modifier', 'icon' => 'fa-pen', 'url' => url("admin/utilisateurs/$id/modifier"), 'method' => 'get']];
+            $r['_actions'] = [['label' => 'Rôles', 'icon' => 'fa-user-tag', 'url' => url("admin/utilisateurs/$id/modifier"), 'method' => 'get']];
             if ($id !== $moi) {
                 $actif = (bool) $r['est_actif'];
                 $r['_actions'][] = [
@@ -84,6 +102,7 @@ final class UtilisateurController extends BaseController
             'intro' => 'Un mot de passe provisoire est généré et affiché une seule fois. Le premier accès impose son changement.',
             'action' => url('admin/utilisateurs'), 'fields' => $this->champsCreation(),
             'values' => $old, 'errors' => $err, 'cancel' => url('admin/utilisateurs'), 'submit' => 'Créer le compte',
+            'directeurPris' => $this->directeurPris(),
         ], 'admin');
     }
 
@@ -120,8 +139,10 @@ final class UtilisateurController extends BaseController
             $err['email'] = 'Cette adresse e-mail est déjà utilisée.';
         }
         if (!$err) {
-            if ($nouvelle && array_diff($d['roles'], ['ADMIN'])) {
-                $err['roles'] = 'Une personne sans profil ne peut recevoir que le rôle Administrateur.';
+            if ($m = $this->erreurDirecteur($d['roles'])) {
+                $err['roles'] = $m;
+            } elseif ($nouvelle && array_diff($d['roles'], ['ADMIN', 'DIRECTEUR'])) {
+                $err['roles'] = 'Une personne sans profil ne peut être qu\'Administrateur ou Directeur.';
             } elseif (!$nouvelle && ($m = Compte::erreurRoles((int) $d['id_pers'], $d['roles']))) {
                 $err['roles'] = $m;
             }
@@ -151,12 +172,13 @@ final class UtilisateurController extends BaseController
         $c = Compte::trouver((int) $p['id']) ?? abort(404);
         [$old, $err] = Session::pullFormState();
         $this->view('admin/form', [
-            'title' => 'Modifier le compte',
+            'title' => 'Modifier les rôles',
             'intro' => $c['prenom'] . ' ' . $c['nom'] . ' · ' . $c['email'],
             'action' => url('admin/utilisateurs/' . $c['id']),
-            'fields' => ['login' => $this->champLogin(), 'roles' => $this->champsCreation()['roles']],
+            'fields' => ['roles' => $this->champsCreation()['roles']],
             'values' => $old ?: ['login' => $c['login'], 'roles' => $c['roles']], 'errors' => $err,
             'cancel' => url('admin/utilisateurs'), 'submit' => 'Enregistrer les modifications',
+            'directeurPris' => $this->directeurPris($c['roles']),
         ], 'admin');
     }
 
@@ -165,11 +187,9 @@ final class UtilisateurController extends BaseController
         $id = (int) $p['id'];
         $c  = Compte::trouver($id) ?? abort(404);
         $chemin = "admin/utilisateurs/$id/modifier";
-        [$d, $err] = Validator::run(['login' => $this->champLogin(), 'roles' => $this->champsCreation()['roles']], $_POST);
+        [$d, $err] = Validator::run(['roles' => $this->champsCreation()['roles']], $_POST);
+        $d['login'] = $c['login']; // l'identifiant n'est plus modifiable ici
 
-        if (!isset($err['login']) && Compte::loginExiste((string) $d['login'], $id)) {
-            $err['login'] = 'Cet identifiant est déjà utilisé.';
-        }
         if (!$err) {
             $retireAdmin = in_array('ADMIN', $c['roles'], true) && !in_array('ADMIN', $d['roles'], true);
             if ($m = Compte::erreurRoles((int) $c['id_pers'], $d['roles'])) {
@@ -180,6 +200,9 @@ final class UtilisateurController extends BaseController
                 $err['roles'] = 'Ce compte est le dernier administrateur actif : le rôle ne peut pas être retiré.';
             }
         }
+        if (!isset($err['roles']) && ($m = $this->erreurDirecteur($d['roles'], $c['roles']))) {
+            $err['roles'] = $m;
+        }
         if ($err) {
             $this->retour($chemin, $err);
         }
@@ -188,9 +211,6 @@ final class UtilisateurController extends BaseController
             Compte::modifier($id, $d['login'], $d['roles']);
         } catch (PDOException $e) {
             $this->retour($chemin, [], DbError::message($e, 'ce compte'));
-        }
-        if ($id === Auth::id()) {
-            $_SESSION['auth']['login'] = $d['login'];
         }
         Logger::log('COMPTE_MODIFICATION', 'utilisateur', $id, ['avant' => ['login' => $c['login'], 'roles' => $c['roles']], 'apres' => ['login' => $d['login'], 'roles' => $d['roles']]]);
         Session::flash('success', 'Compte modifié.');
@@ -208,6 +228,10 @@ final class UtilisateurController extends BaseController
         $desactiver = (bool) $c['est_actif'];
         if ($desactiver && in_array('ADMIN', $c['roles'], true) && Compte::adminsActifs($id) === 0) {
             Session::flash('error', 'Impossible : ce compte est le dernier administrateur actif.');
+            redirect('admin/utilisateurs');
+        }
+        if (!$desactiver && in_array('DIRECTEUR', $c['roles'], true) && $this->directeurPris()) {
+            Session::flash('error', 'Impossible : il y a déjà un Directeur actif.');
             redirect('admin/utilisateurs');
         }
         Compte::definirStatut($id, !$desactiver);

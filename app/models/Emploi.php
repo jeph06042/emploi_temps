@@ -144,9 +144,9 @@ final class Emploi
      * passage à PUBLIE avec date de publication, puis une notification individuelle par étudiant concerné.
      * @return array{notifies: int, intervenants: int, remplace: bool}
      */
-    public static function publier(int $id): array
+    public static function publier(int $id, callable $signature): array
     {
-        return Database::avecVerrou('edt_planning', 10, fn () => Database::transaction(function (\PDO $pdo) use ($id): array {
+        return Database::avecVerrou('edt_planning', 10, fn () => Database::transaction(function (\PDO $pdo) use ($id, $signature): array {
             $e = self::trouver($id, true) ?? throw new RegleMetierException('Emploi du temps introuvable.');
             if ($e['statut'] !== 'BROUILLON') {
                 throw new RegleMetierException('Seul un brouillon peut être publié.');
@@ -159,6 +159,8 @@ final class Emploi
             if ($bloquants) {
                 throw new RegleMetierException('Publication impossible : ' . count($bloquants) . ' conflit(s) à résoudre.', array_column($bloquants, 'message'));
             }
+
+            $signature($pdo);   // signature du directeur : obligatoire, même transaction
 
             $ancien = $pdo->prepare("SELECT id_emploi FROM emploi_temps WHERE id_formation = ? AND id_filiere = ? AND id_semestre = ? AND statut = 'PUBLIE' AND id_emploi <> ? AND date_debut <= ? AND date_fin >= ? FOR UPDATE");
             $ancien->execute([$e['id_formation'], $e['id_filiere'], $e['id_semestre'], $id, $e['date_fin'], $e['date_debut']]);

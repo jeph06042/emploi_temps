@@ -13,10 +13,7 @@ $inst = (array) Config::get('app.institution');
 $logoGauche = url('assets/images/logo-udo.jpg');
 $logoDroite = url('assets/images/logo-enspd.png');
 
-// Cachet + signature (PNG transparents dans public/assets/images/) : affichés s'ils existent (ces emplois sont publiés)
-$racine = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-$cachet = is_file($racine . '/assets/images/cachet-enspd.png') ? url('assets/images/cachet-enspd.png') : null;
-$signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? url('assets/images/signature-directeur.png') : null;
+// Cachet et signature : lus chiffrés en base, uniquement pour un emploi signé. Aucune image dans public/.
 ?>
 <style>
 /* ===== Document officiel : écran + impression ===== */
@@ -231,6 +228,8 @@ $signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? ur
         $e = $element['e'];
         $grille = $element['grille'];
         $bilan = $element['bilan'];
+        ['validation' => $v, 'sceaux' => $sceaux] = \App\Models\Validation::pourVue((int) $e['id']);
+        $lienVerif = $sceaux ? url('verifier') . '?code=' . $v['code_verif'] : null;
         $annee = date('Y', strtotime($e['date_debut']));
         $sigleDepart = $e['sigle_depart'] ?? 'GIT';
     ?>
@@ -308,10 +307,18 @@ $signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? ur
         <div class="edt-signature">
             Le Directeur
             <div class="edt-sceau">
-                <?php if ($cachet): ?><img class="edt-cachet" src="<?= e($cachet) ?>" alt="Cachet"><?php endif; ?>
-                <?php if ($signatureImg): ?><img class="edt-sign" src="<?= e($signatureImg) ?>" alt="Signature"><?php endif; ?>
+            <?php if ($sceaux): ?>
+                <img class="edt-cachet" src="<?= e($sceaux['cachet']) ?>" alt="Cachet">
+                <img class="edt-sign" src="<?= e($sceaux['signature']) ?>" alt="Signature">
+            <?php endif; ?>
             </div>
         </div>
+        <?php if ($lienVerif): ?>
+        <div style="display:flex;align-items:center;gap:10px;font:10px Arial,sans-serif">
+            <div data-qr="<?= e($lienVerif) ?>"></div>
+            <span>Scannez pour vérifier ce document.<br>Code : <?= e($v['code_verif']) ?></span>
+        </div>
+        <?php endif; ?>
     </article>
 <?php endforeach; ?>
 </div>
@@ -441,4 +448,13 @@ $signatureImg = is_file($racine . '/assets/images/signature-directeur.png') ? ur
     window.addEventListener('load', relayout);
     relayout();
 })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+if (window.QRCode) {
+    document.querySelectorAll('[data-qr]').forEach(function (el) {
+        new QRCode(el, { text: new URL(el.dataset.qr, location.href).href, width: 80, height: 80 });
+    });
+    if (window.edtRelayout) { window.edtRelayout(); }
+}
 </script>

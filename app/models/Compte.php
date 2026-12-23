@@ -13,6 +13,7 @@ final class Compte
         'RESPONSABLE' => 'Responsable pédagogique',
         'ENSEIGNANT'  => 'Enseignant',
         'ETUDIANT'    => 'Étudiant',
+        'DIRECTEUR'   => 'Directeur',
     ];
 
     private static function filtres(array $f): array

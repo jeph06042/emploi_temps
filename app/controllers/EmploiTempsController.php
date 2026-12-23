@@ -11,12 +11,14 @@ use App\Helpers\Pagination;
 use App\Helpers\RegleMetierException;
 use App\Helpers\Session;
 use App\Helpers\Validator;
+use App\Models\Compte;
 use App\Models\Conflits;
 use App\Models\Emploi;
 use App\Models\Generateur;
 use App\Models\Personne;
 use App\Models\Planning;
 use App\Models\Referentiel;
+use App\Models\Validation;
 use App\Models\VolumeCours;
 use DateTimeImmutable;
 
@@ -103,7 +105,7 @@ final class EmploiTempsController extends BaseController
         [$old, $err] = Session::pullFormState();
         $this->view('admin/form', [
             'title' => 'Nouvel emploi du temps',
-            'intro' => 'Il est créé en brouillon : vous programmez ensuite les séances, vérifiez les conflits puis publiez.',
+            'intro' => 'Il est créé en brouillon : vous programmez ensuite les séances, vérifiez les conflits puis envoyez-le au directeur.',
             'action' => url('responsable/emplois'), 'fields' => $this->champsCreation(),
             'values' => $old, 'errors' => $err, 'cancel' => url('responsable/emplois'), 'submit' => 'Créer le brouillon',
         ], 'responsable');
@@ -179,7 +181,7 @@ final class EmploiTempsController extends BaseController
             'conflits' => Conflits::emploi($e), 'bilan' => Planning::bilanCours($e),
             'grille' => Grille::construire($seances, Planning::creneaux(), $lundi), 'lundi' => $lundi,
             'semaines' => [$lundi], 'rows' => $rows, 'nbSeances' => count($seances), 'volumes' => VolumeCours::pourEmploi($e),
-        ], 'responsable');
+        ] + Validation::pourVue((int) $e['id']), 'responsable');
     }
 
     public function apercu(array $p): void
@@ -193,25 +195,26 @@ final class EmploiTempsController extends BaseController
         $this->view('responsable/apercu', [
             'title' => 'Aperçu · ' . $e['libelle_filiere'], 'e' => $e, 'grilles' => $grilles, 'toutes' => $toutes,
             'bilan' => Planning::bilanCours($e), 'semaines' => [$lundi], 'lundi' => $lundi,
-        ], 'responsable');
+        ] + Validation::pourVue((int) $e['id']), 'responsable');
     }
 
     // ------------------------------------------------------------------ cycle de vie
 
-    public function publier(array $p): void
+    public function soumettre(array $p): void
     {
         $e = $this->emploi($p);
         try {
-            $r = Emploi::publier((int) $e['id']);
+            Validation::soumettre((int) $e['id'], (int) Auth::id());
+            Logger::log('EMPLOI_SOUMISSION', 'emploi_temps', (int) $e['id']);
+            $texte = sprintf('%s – %s : emploi du temps du %s au %s à signer.', $e['libelle_filiere'], $e['libelle_semestre'], date_courte($e['date_debut']), date_courte($e['date_fin']));
+            foreach (Compte::lister(['q' => '', 'statut' => '1', 'role' => 'DIRECTEUR'], 5, 0) as $dir) {
+                Database::exec("INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message, lien) VALUES (?, ?, 'PUBLICATION', 'Emploi du temps à signer', ?, 'directeur/signatures')",
+                    [(int) $dir['id'], (int) $e['id'], $texte]);
+            }
+            Session::flash('success', 'Emploi du temps envoyé au directeur.');
         } catch (RegleMetierException $x) {
             Session::flash('error', $x->getMessage());
-            foreach (array_slice($x->details(), 0, 8) as $d) {
-                Session::flash('error', $d);
-            }
-            redirect('responsable/emplois/' . $e['id']);
         }
-        Logger::log('EMPLOI_PUBLICATION', 'emploi_temps', (int) $e['id'], ['etudiants_notifies' => $r['notifies'], 'remplace_une_version' => $r['remplace']]);
-        Session::flash('success', 'Emploi du temps publié. ' . $r['notifies'] . ' étudiant(s) notifié(s)' . ($r['remplace'] ? ' ; la version précédente est archivée.' : '.'));
         redirect('responsable/emplois/' . $e['id']);
     }
 
@@ -241,7 +244,7 @@ final class EmploiTempsController extends BaseController
         }
         $id = Emploi::reviser((int) $e['id'], (int) Auth::id());
         Logger::log('EMPLOI_REVISION', 'emploi_temps', $id, ['source' => (int) $e['id']]);
-        Session::flash('success', 'Révision créée. Modifiez ce brouillon puis publiez-le : les étudiants seront prévenus de la modification.');
+        Session::flash('success', 'Révision créée. Modifiez ce brouillon puis envoyez-le au directeur : les étudiants seront prévenus de la modification.');
         redirect("responsable/emplois/$id");
     }
 
@@ -252,6 +255,7 @@ final class EmploiTempsController extends BaseController
             Session::flash('error', 'Seul un brouillon peut être supprimé ; archivez un emploi du temps publié.');
             redirect('responsable/emplois/' . $e['id']);
         }
+        $this->exigerNonSoumis($e);
         Emploi::supprimerBrouillon((int) $e['id']);
         Logger::log('EMPLOI_SUPPRESSION', 'emploi_temps', (int) $e['id'], ['filiere' => $e['libelle_filiere'], 'semestre' => $e['libelle_semestre']]);
         Session::flash('success', 'Brouillon supprimé.');
@@ -313,8 +317,17 @@ final class EmploiTempsController extends BaseController
         redirect('responsable/emplois/' . $e['id']);
     }
 
+    private function exigerNonSoumis(array $e): void
+    {
+        if ((Validation::derniere((int) $e['id'])['statut'] ?? '') === 'soumis') {
+            Session::flash('error', 'En attente de la décision du directeur : modification impossible.');
+            redirect('responsable/emplois/' . $e['id']);
+        }
+    }
+
     private function exigerBrouillon(array $e): void
     {
+        $this->exigerNonSoumis($e);
         if ($e['statut'] !== 'BROUILLON') {
             Session::flash('error', 'Cet emploi du temps n\'est plus un brouillon. Utilisez « Réviser » pour le modifier.');
             redirect('responsable/emplois/' . $e['id']);

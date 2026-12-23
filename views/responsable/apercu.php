@@ -16,7 +16,16 @@ $statuts = [
 ];
 $statut = $statuts[$e['statut']] ?? $e['statut'];
 $estBrouillon = $e['statut'] === 'BROUILLON';
-$peutPublier = $estBrouillon && (int) ($bilan['programmes'] ?? 0) > 0;
+// Fournis par le contrôleur : $validation (ligne validation_edt ou null)
+// et $sceaux = ['cachet' => data URI, 'signature' => data URI] pour une version signée.
+$validation = $validation ?? null;
+$sceaux = $sceaux ?? [];
+$enAttente = $estBrouillon && ($validation['statut'] ?? '') === 'soumis';
+$rejete = $estBrouillon && ($validation['statut'] ?? '') === 'rejete';
+$signe = $e['statut'] === 'PUBLIE' && ($validation['statut'] ?? '') === 'publie';
+$peutSoumettre = $estBrouillon && !$enAttente && (int) ($bilan['programmes'] ?? 0) > 0;
+if ($enAttente) { $statut = 'En attente de signature'; }
+if ($rejete) { $statut = 'Rejeté'; }
 $annee = date('Y', strtotime($e['date_debut']));
 $sigleDepart = $e['sigle_depart'] ?? 'GIT';
 
@@ -24,11 +33,9 @@ $sigleDepart = $e['sigle_depart'] ?? 'GIT';
 $logoGauche = url('assets/images/logo-udo.jpg');
 $logoDroite = url('assets/images/logo-enspd.png');
 
-// Cachet + signature numérisés (PNG transparent) : à déposer dans public/assets/images/
-// Affichés seulement si les fichiers existent et si le document est publié.
-$racine = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-$cachet = ($e['statut'] === 'PUBLIE' && is_file($racine . '/assets/images/cachet-enspd.png')) ? url('assets/images/cachet-enspd.png') : null;
-$signatureImg = ($e['statut'] === 'PUBLIE' && is_file($racine . '/assets/images/signature-directeur.png')) ? url('assets/images/signature-directeur.png') : null;
+// Cachet et signature : plus aucun fichier public. Affichés uniquement sur une version signée.
+$cachet = $signe ? ($sceaux['cachet'] ?? null) : null;
+$signatureImg = $signe ? ($sceaux['signature'] ?? null) : null;
 
 // Nom du fichier PDF : emploi-du-temps-<filiere>-s<numero>.pdf
 $slug = strtolower(trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', (string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string) $e['libelle_filiere'])), '-'));
@@ -225,17 +232,17 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
             <span>Exporter en PDF</span>
         </button>
 
-        <?php if ($estBrouillon): ?>
+        <?php if ($peutSoumettre): ?>
             <form method="post"
-                  action="<?= e(url("$base/publier")) ?>"
-                  data-confirm="<?= $peutPublier ? 'Publier cet emploi du temps ? Il deviendra consultable par les étudiants concernés.' : 'Aucune séance n’est programmée. Publier quand même ?' ?>"
-                  data-confirm-label="Publier">
+                  action="<?= e(url("$base/soumettre")) ?>"
+                  data-confirm="Envoyer au directeur ? La grille sera verrouillée jusqu'à sa décision."
+                  data-confirm-label="Envoyer">
                 <?= Csrf::field() ?>
                 <button type="submit"
                         class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold"
-                        style="background:#059669;color:#fff;cursor:pointer;">
+                        style="background:#0a6cff;color:#fff;cursor:pointer;">
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                    Publier pour les étudiants
+                    Envoyer au directeur
                 </button>
             </form>
         <?php elseif ($e['statut'] === 'PUBLIE'): ?>
@@ -251,9 +258,15 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
     <p class="no-print mb-4 rounded-lg border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-700">
         <i class="fa-solid fa-triangle-exclamation mr-2" aria-hidden="true"></i>
         Document « <?= e($statut) ?> » :
-        <?= $estBrouillon
-            ? 'il n’est pas encore visible par les étudiants. Utilisez « Publier pour les étudiants » pour le mettre en ligne.'
-            : 'cette version est archivée.' ?>
+        <?php if ($enAttente): ?>
+            envoyé au directeur, il sera publié dès sa signature.
+        <?php elseif ($rejete): ?>
+            motif du rejet : <?= e($validation['motif']) ?>
+        <?php elseif ($estBrouillon): ?>
+            il n’est pas encore visible. Envoyez-le au directeur pour signature.
+        <?php else: ?>
+            cette version est archivée.
+        <?php endif; ?>
     </p>
 <?php endif; ?>
 
@@ -323,7 +336,7 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
             <span class="edt-date-publication">
                 <?= !empty($e['date_publication'])
                     ? e(date('d/m/Y', strtotime($e['date_publication'])))
-                    : 'Brouillon' ?>
+                    : e($statut) ?>
             </span>
         </div>
 
@@ -342,6 +355,9 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
 
         <div class="edt-signature">
             Le Directeur
+            <?php if ($signe): ?>
+                <div style="font-size:11px">Signé le <?= e(date('d/m/Y', strtotime($validation['signe_le']))) ?> · Code : <?= e($validation['code_verif']) ?></div>
+            <?php endif; ?>
             <div class="edt-sceau">
                 <?php if ($cachet): ?><img class="edt-cachet" src="<?= e($cachet) ?>" alt="Cachet"><?php endif; ?>
                 <?php if ($signatureImg): ?><img class="edt-sign" src="<?= e($signatureImg) ?>" alt="Signature"><?php endif; ?>

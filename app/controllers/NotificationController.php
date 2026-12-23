@@ -8,14 +8,14 @@ use App\Helpers\Pagination;
 use App\Helpers\Session;
 use App\Models\Notification;
 
-/** Historique et lecture des notifications, identiques pour les quatre espaces (seul le menu change). */
+/** Historique et lecture des notifications, identiques pour les cinq espaces (seul le menu change). */
 final class NotificationController extends BaseController
 {
     private const PAR_PAGE = 15;
 
     private function espace(array $p): string
     {
-        return in_array($p['espace'] ?? '', ['admin', 'responsable', 'enseignant', 'etudiant'], true) ? $p['espace'] : abort(404);
+        return in_array($p['espace'] ?? '', ['admin', 'responsable', 'enseignant', 'etudiant', 'directeur'], true) ? $p['espace'] : abort(404);
     }
 
     public function index(array $p): void

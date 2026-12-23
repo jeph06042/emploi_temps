@@ -2,10 +2,12 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\ProfilController;
 use App\Config\Config;
 use App\Controllers\ConsultationController;
 use App\Controllers\CoursController;
 use App\Controllers\DashboardController;
+use App\Controllers\DirecteurController;
 use App\Controllers\EmploiTempsController;
 use App\Controllers\EnseignantController;
 use App\Controllers\EtudiantController;
@@ -31,11 +33,26 @@ return static function (Router $r): void {
     $r->get('/compte/mot-de-passe',   [AuthController::class, 'showChangePassword']);
     $r->post('/compte/mot-de-passe',  [AuthController::class, 'changePassword']);
 
+    $r->get('/compte/profil',                 [ProfilController::class, 'index']);
+    $r->post('/compte/profil/deverrouiller',  [ProfilController::class, 'deverrouiller']);
+    $r->post('/compte/profil',                [ProfilController::class, 'update']);
+
     // Espaces — chaque route est protégée par rôle côté serveur
     $r->get('/admin/dashboard',       [DashboardController::class, 'admin'],       ['roles' => ['ADMIN']]);
     $r->get('/responsable/dashboard', [DashboardController::class, 'responsable'], ['roles' => ['RESPONSABLE']]);
     $r->get('/enseignant/dashboard',  [DashboardController::class, 'enseignant'],  ['roles' => ['ENSEIGNANT', 'RESPONSABLE']]);
     $r->get('/etudiant/dashboard',    [DashboardController::class, 'etudiant'],    ['roles' => ['ETUDIANT']]);
+
+    // ----- Espace directeur -----
+    $dir = ['roles' => ['DIRECTEUR']];
+    $r->get('/directeur/dashboard',              [DirecteurController::class, 'index'], $dir);
+    $r->get('/directeur/signatures',             [DirecteurController::class, 'signatures'], $dir);
+    $r->get('/directeur/emplois',                [DirecteurController::class, 'emplois'], $dir);
+    $r->get('/directeur/emplois/{id}',           [DirecteurController::class, 'emploi'], $dir);
+    $r->post('/directeur/configurer',            [DirecteurController::class, 'configurer'], $dir);
+    $r->post('/directeur/demandes/{id}/signer',  [DirecteurController::class, 'signer'], $dir);
+    $r->post('/directeur/demandes/{id}/rejeter', [DirecteurController::class, 'rejeter'], $dir);
+    $r->get('/verifier',                         [DirecteurController::class, 'verifier'], ['auth' => false]);
 
     // ----- Espace administrateur (module 3) -----
     $admin = ['roles' => ['ADMIN']];
@@ -80,7 +97,7 @@ return static function (Router $r): void {
     $r->post('/responsable/emplois',                        [EmploiTempsController::class, 'store'], $resp);
     $r->get('/responsable/emplois/{id}',                    [EmploiTempsController::class, 'show'], $resp);
     $r->get('/responsable/emplois/{id}/apercu',             [EmploiTempsController::class, 'apercu'], $resp);
-    $r->post('/responsable/emplois/{id}/publier',           [EmploiTempsController::class, 'publier'], $resp);
+    $r->post('/responsable/emplois/{id}/soumettre',         [EmploiTempsController::class, 'soumettre'], $resp);
     $r->post('/responsable/emplois/{id}/archiver',          [EmploiTempsController::class, 'archiver'], $resp);
     $r->post('/responsable/emplois/{id}/reviser',           [EmploiTempsController::class, 'reviser'], $resp);
     $r->post('/responsable/emplois/{id}/supprimer',         [EmploiTempsController::class, 'supprimer'], $resp);
@@ -121,7 +138,7 @@ return static function (Router $r): void {
     $r->post('/etudiant/notifications/lire-tout', [EspaceEtudiantController::class, 'toutLire'], $etudiant);
 
         // ----- Notifications (module 7) : mêmes écrans dans les quatre espaces -----
-    foreach (['etudiant' => ['ETUDIANT'], 'enseignant' => ['ENSEIGNANT', 'RESPONSABLE'], 'responsable' => ['RESPONSABLE'], 'admin' => ['ADMIN']] as $espace => $roles) {
+    foreach (['etudiant' => ['ETUDIANT'], 'enseignant' => ['ENSEIGNANT', 'RESPONSABLE'], 'responsable' => ['RESPONSABLE'], 'admin' => ['ADMIN'], 'directeur' => ['DIRECTEUR']] as $espace => $roles) {
         $o = ['roles' => $roles, 'args' => ['espace' => $espace]];
         $r->get("/$espace/notifications",                  [NotificationController::class, 'index'], $o);
         $r->post("/$espace/notifications/toutes-lues",     [NotificationController::class, 'toutesLues'], $o);

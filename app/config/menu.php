@@ -55,10 +55,18 @@ return [
         ['Mes cours',              'fa-book-open-reader',  'etudiant/cours', true, 6],
         ['Notifications',          'fa-bell',              'etudiant/notifications', true, 7],
     ],
+    'directeur' => [
+        ['Tableau de bord',        'fa-gauge-high',        'directeur/dashboard', true, 2],
+        ['Notifications',          'fa-bell',              'directeur/notifications', true, 7],
+        'Validation',
+        ['Emplois à signer',       'fa-signature',         'directeur/signatures', true, 8],
+        ['Emplois du temps',       'fa-calendar-days',     'directeur/emplois', true, 8],
+    ],
     'espaces' => [
         'admin'       => ['Administration',          'fa-user-shield'],
         'responsable' => ['Responsable pédagogique', 'fa-user-tie'],
         'enseignant'  => ['Enseignant',              'fa-chalkboard-user'],
         'etudiant'    => ['Étudiant',                'fa-user-graduate'],
+        'directeur'   => ['Directeur',               'fa-stamp'],
     ],
 ];

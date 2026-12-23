@@ -22,3 +22,23 @@ use App\Helpers\Form;
     </form>
   </section>
 </div>
+
+<script>
+(() => {
+  const cases = [...document.querySelectorAll('input[type="checkbox"][name^="roles"]')];
+  const dir = cases.find(c => c.value === 'DIRECTEUR');
+  if (!dir) return;
+  const pris = <?= json_encode(!empty($directeurPris)) ?>;
+  if (pris) dir.checked = false;
+
+  const maj = () => {
+    const autre = cases.some(c => c !== dir && c.checked);
+    cases.forEach(c => {
+      c.disabled = c === dir ? pris || (autre && !dir.checked) : dir.checked && !c.checked;
+      (c.closest('label') || c.parentElement).style.opacity = c.disabled ? '.45' : '1';
+    });
+  };
+  cases.forEach(c => c.addEventListener('change', maj));
+  maj();
+})();
+</script>

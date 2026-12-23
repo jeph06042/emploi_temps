@@ -119,8 +119,8 @@ $inst        = Config::get('app.institution');
             <p class="text-sm font-bold text-navy-900"><?= e($user['nom'] ?? '') ?></p>
             <p class="text-xs text-slate-500"><?= e(implode(' · ', array_map(fn($r) => ucfirst(strtolower($r)), Auth::roles()))) ?></p>
           </div>
-          <a href="<?= e(url('compte/mot-de-passe')) ?>" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-700 hover:bg-navy-50">
-            <i class="fa-solid fa-key w-5 text-center text-navy-500" aria-hidden="true"></i>Changer le mot de passe
+          <a href="<?= e(url('compte/profil')) ?>" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-700 hover:bg-navy-50">
+            <i class="fa-solid fa-user w-5 text-center text-navy-500" aria-hidden="true"></i>Voir mon profil
           </a>
           <form method="post" action="<?= e(url('logout')) ?>" data-confirm="Voulez-vous vraiment fermer votre session ?" data-confirm-label="Se déconnecter">
             <?= Csrf::field() ?>

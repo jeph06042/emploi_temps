@@ -43,6 +43,7 @@ final class Utilisateur
              JOIN utilisateur u ON u.id_utilisateur = ur.id_utilisateur
              WHERE ur.id_utilisateur = :id
                AND (   r.code = 'ADMIN'
+                    OR r.code = 'DIRECTEUR'
                     OR (r.code IN ('ENSEIGNANT','RESPONSABLE') AND EXISTS (SELECT 1 FROM enseignant e WHERE e.id_pers = u.id_pers))
                     OR (r.code = 'ETUDIANT' AND EXISTS (SELECT 1 FROM etudiant et WHERE et.id_pers = u.id_pers)))"
         );

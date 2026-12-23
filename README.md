@@ -90,3 +90,35 @@ Règles appliquées côté serveur : un rôle Enseignant/Responsable exige un pr
 étrangère à sa formation, un administrateur ne peut ni se désactiver ni retirer son propre rôle, un compte désactivé est déconnecté à sa prochaine requête.
 
 Les référentiels simples sont décrits dans `app/config/referentiels.php` : ajouter une entrée crée automatiquement les routes et les écrans.
+
+
+# Module Directeur
+
+Il **remplace** le premier `module_directeur.zip` : n'installez pas l'ancien.
+
+## Installation
+1. Sauvegarder la base et le code.
+2. `mysql -u root -p emploi_temps < database/migration_directeur.sql`
+3. Remplir puis exécuter `database/compte_directeur.sql`.
+4. Générer `openssl rand -hex 32` et définir `APP_KEY` dans l'environnement PHP (jamais dans Git).
+5. Copier `app/`, `views/` et `routes/web.php` aux emplacements correspondants (Emploi.php et les deux contrôleurs inclus).
+6. Ajouter la redirection après connexion du rôle `DIRECTEUR` vers `directeur/dashboard`
+   (AuthController ou DashboardController, non fournis).
+7. Supprimer `ResponsableController.php` s'il n'est utilisé nulle part (aucune route ne l'appelle).
+8. Supprimer les images de cachet et signature de `public/assets/images/`.
+
+## Vues enseignant et étudiant
+Pour afficher cachet et signature, ajoutez aux données de la vue :
+`+ \App\Models\Validation::pourVue((int) $e['id'])`
+Vérification d'un document : `/verifier?code=...`
+
+## À savoir
+- `views/directeur/messages.php` suppose les messages dans `$_SESSION['flash']` : adaptez à votre `Session`.
+- Le CSRF est supposé vérifié par votre routeur sur tous les POST, comme pour vos autres contrôleurs. Vérifiez-le.
+- Les emplois publiés avant le module n'ont ni cachet ni signature.
+- `Emploi::publier` envoie déjà e-mail et WhatsApp via `Envoi` : n'ajoutez pas `module_notifications` pour la publication (doublons).
+- Signature numérique sur les données, pas sur le fichier PDF. Certificat non reconnu : valeur de démonstration.
+
+## Tests à faire
+Envoyer ; tenter de modifier une séance (refus) ; signer avec un mauvais code (refus) ; signer ;
+vérifier la notification des étudiants ; rejeter un autre brouillon ; signer une 2e période du même semestre.
