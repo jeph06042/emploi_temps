@@ -1,4 +1,3 @@
-/*M!999999\- enable the sandbox mode */ 
 -- MariaDB dump 10.19  Distrib 10.11.16-MariaDB, for Win64 (AMD64)
 --
 -- Host: localhost    Database: emploi_temps
@@ -514,7 +513,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_dispo_ens_ai AFTER INSERT ON dispo_ens FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_dispo_ens_ai AFTER INSERT ON dispo_ens FOR EACH ROW
 BEGIN
   DECLARE v_nom VARCHAR(170);
   IF EXISTS (SELECT 1 FROM demande_dispo_destinataire WHERE id_pers = NEW.id_pers AND date_reponse IS NULL) THEN
@@ -576,7 +575,7 @@ CREATE TABLE `emploi_temps` (
 LOCK TABLES `emploi_temps` WRITE;
 /*!40000 ALTER TABLE `emploi_temps` DISABLE KEYS */;
 INSERT INTO `emploi_temps` VALUES
-(7,'2026-12-14','2027-01-16',1,1,1,'PUBLIE','2026-12-23 03:31:17',2,'2026-12-11 17:41:45','2026-12-23 02:31:17','1-1-1');
+(7,'2026-12-14','2027-01-16',1,1,1,'PUBLIE','2026-12-23 03:31:17',2,'2026-12-11 17:41:45','2026-12-23 02:31:17',DEFAULT);
 /*!40000 ALTER TABLE `emploi_temps` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -621,7 +620,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_enseignant_bi BEFORE INSERT ON enseignant FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_enseignant_bi BEFORE INSERT ON enseignant FOR EACH ROW
 BEGIN
   IF EXISTS (SELECT 1 FROM etudiant WHERE id_pers = NEW.id_pers) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette personne est déjà étudiante : profil enseignant impossible';
@@ -641,7 +640,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_enseignant_bd BEFORE DELETE ON enseignant FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_enseignant_bd BEFORE DELETE ON enseignant FOR EACH ROW
 BEGIN
   IF EXISTS (SELECT 1 FROM utilisateur u
              JOIN utilisateur_role ur ON ur.id_utilisateur = u.id_utilisateur
@@ -809,7 +808,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_etudiant_bi BEFORE INSERT ON etudiant FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_etudiant_bi BEFORE INSERT ON etudiant FOR EACH ROW
 BEGIN
   IF EXISTS (SELECT 1 FROM enseignant WHERE id_pers = NEW.id_pers) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Cette personne est déjà enseignante : profil étudiant impossible';
@@ -1571,7 +1570,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_seance_verrou_i BEFORE INSERT ON seance FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_seance_verrou_i BEFORE INSERT ON seance FOR EACH ROW
 BEGIN
   IF EXISTS (SELECT 1 FROM validation_edt WHERE id_emploi = NEW.id_emploi AND statut = 'soumis') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Emploi du temps en cours de validation';
@@ -1591,7 +1590,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_seance_verrou_u BEFORE UPDATE ON seance FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_seance_verrou_u BEFORE UPDATE ON seance FOR EACH ROW
 BEGIN
   IF EXISTS (SELECT 1 FROM validation_edt WHERE id_emploi IN (OLD.id_emploi, NEW.id_emploi) AND statut = 'soumis') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Emploi du temps en cours de validation';
@@ -1611,7 +1610,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_seance_verrou_d BEFORE DELETE ON seance FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_seance_verrou_d BEFORE DELETE ON seance FOR EACH ROW
 BEGIN
   IF EXISTS (SELECT 1 FROM validation_edt WHERE id_emploi = OLD.id_emploi AND statut = 'soumis') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Emploi du temps en cours de validation';
@@ -1875,7 +1874,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_utilisateur_role_bi BEFORE INSERT ON utilisateur_role FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_utilisateur_role_bi BEFORE INSERT ON utilisateur_role FOR EACH ROW
 BEGIN
   DECLARE v_code VARCHAR(20);
   DECLARE v_pers INT UNSIGNED;
@@ -1991,7 +1990,7 @@ UNLOCK TABLES;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
+/*!50013 SQL SECURITY DEFINER */
 /*!50001 VIEW `v_cours_heures_programmees` AS select `s`.`id_cours` AS `id_cours`,`sm`.`id_annee` AS `id_annee`,round(sum(time_to_sec(timediff(`s`.`heure_fin`,`s`.`heure_debut`))) / 3600,2) AS `heure_fait` from ((`seance` `s` join `emploi_temps` `e` on(`e`.`id_emploi` = `s`.`id_emploi` and `e`.`statut` <> 'ARCHIVE')) join `semestre` `sm` on(`sm`.`id_semestre` = `e`.`id_semestre`)) group by `s`.`id_cours`,`sm`.`id_annee` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
@@ -2009,7 +2008,7 @@ UNLOCK TABLES;
 /*!50001 SET character_set_results     = utf8mb4 */;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
+/*!50013 SQL SECURITY DEFINER */
 /*!50001 VIEW `v_seance_detail` AS select `s`.`id_seance` AS `id_seance`,`s`.`id_emploi` AS `id_emploi`,`s`.`date_seance` AS `date_seance`,`s`.`heure_debut` AS `heure_debut`,`s`.`heure_fin` AS `heure_fin`,`s`.`type_seance` AS `type_seance`,`c`.`id_cours` AS `id_cours`,`c`.`code_cours` AS `code_cours`,`c`.`libelle_cours` AS `libelle_cours`,`c`.`volume_hre` AS `volume_hre`,`sa`.`id_salle` AS `id_salle`,`sa`.`libelle_salle` AS `libelle_salle`,`sa`.`capacite` AS `capacite`,`e`.`id_formation` AS `id_formation`,`e`.`id_filiere` AS `id_filiere`,`e`.`id_semestre` AS `id_semestre`,`e`.`statut` AS `statut` from (((`seance` `s` join `cours` `c` on(`c`.`id_cours` = `s`.`id_cours`)) join `salle` `sa` on(`sa`.`id_salle` = `s`.`id_salle`)) join `emploi_temps` `e` on(`e`.`id_emploi` = `s`.`id_emploi`)) */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
