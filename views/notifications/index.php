@@ -10,14 +10,26 @@ $styles = [
     'INFO'          => ['fa-circle-info', 'navy'],
     'DEMANDE_DISPO' => ['fa-user-clock', 'gold'],
     'REPONSE_DISPO' => ['fa-envelope-open-text', 'green'],
-    'JOURNAL'       => ['fa-clipboard-list', 'slate'],
+    'JOURNAL'       => ['fa-clipboard-list', 'navy'],
 ];
 $pages = (int) ceil($total / max(1, $perPage));
 $onglet = static function (string $etat, string $libelle, bool $actif) use ($base): string {
     return '<a href="' . e(url($base) . ($etat !== '' ? '?etat=' . $etat : '')) . '"'
         . ($actif ? ' aria-current="page"' : '') . '>' . e($libelle) . '</a>';
 };
+$aujourdhui = date('Y-m-d');
+$hier = date('Y-m-d', strtotime('-1 day'));
+$jourCourant = '';
 ?>
+<section class="ui-hero" data-reveal>
+  <p class="ui-hero-kicker"><?= e(\App\Helpers\Auth::libelleEspace($espace)) ?></p>
+  <h2>Mes notifications</h2>
+  <div class="ui-chips">
+    <span class="ui-chip"><i class="fa-solid fa-bell" aria-hidden="true"></i><?= (int) $nonLues ?> non lue<?= $nonLues > 1 ? 's' : '' ?></span>
+    <span class="ui-chip"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><?= (int) $total ?> affichée<?= $total > 1 ? 's' : '' ?></span>
+  </div>
+</section>
+
 <section class="ui-bar" style="justify-content:space-between" data-reveal>
   <nav class="ui-tabs" aria-label="Filtrer les notifications">
     <?= $onglet('', 'Toutes', $f['etat'] === '') ?>
@@ -38,7 +50,12 @@ $onglet = static function (string $etat, string $libelle, bool $actif) use ($bas
 <?php else: ?>
   <ul class="ui-feed">
     <?php foreach ($rows as $i => $n):
-        [$icone, $ton] = $styles[$n['type_notif']] ?? $styles['INFO']; ?>
+        [$icone, $ton] = $styles[$n['type_notif']] ?? $styles['INFO'];
+        $jour = substr((string) $n['date_creation'], 0, 10);
+        if ($jour !== $jourCourant):
+            $jourCourant = $jour; ?>
+        <li class="ui-jour"><?= e($jour === $aujourdhui ? 'Aujourd’hui' : ($jour === $hier ? 'Hier' : ucfirst(date_fr(new DateTimeImmutable($jour))))) ?></li>
+      <?php endif; ?>
       <li class="ui-notif <?= $n['est_lue'] ? '' : 'unread' ?>" data-reveal style="--i:<?= min($i, 8) ?>">
         <span class="ic <?= $ton ?>"><i class="fa-solid <?= $icone ?>" aria-hidden="true"></i></span>
         <div class="ui-notif-body">

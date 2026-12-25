@@ -421,6 +421,8 @@
   .ui-linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 639px) { .ui-notif { flex-wrap: wrap; } .ui-notif-act { width: 100%; justify-content: flex-start; padding-left: 3.8rem; } }
   .ui-sep { margin: 0 .35rem; color: #cbd5e1; }
+  .ui-jour { display: flex; align-items: center; gap: .7rem; margin-top: .4rem; font-size: .82rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-muted); }
+  .ui-jour::after { content: ""; flex: 1; height: 1px; background: var(--ui-line); }
 
   /* ===== Contrôles de formulaire génériques (Form::champs, filtres, pages sans classes ui-*) ===== */
   .ui-formwrap :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="file"]), select, textarea) { width: 100%; min-width: 0; padding: .72rem .9rem; border: 1px solid #cbd5e1; border-radius: .8rem; background-color: #fff; font: inherit; font-size: 1rem; line-height: 1.4; color: #0f172a; box-shadow: none; transition: border-color .2s, box-shadow .2s; }
@@ -734,4 +736,7 @@
   .ui-table th { font-size: .85rem; }
   .ui-table .ui-icobtn { font-size: .92rem; }
   .ui-table .ui-pill { font-size: .86rem; }
+  /* Notifications : même lisibilité dans tous les espaces */
+  .ui-notif h3, .ui-notif .ttl, .ui-linkbtn { font-size: 1.04rem; }
+  .ui-notif p { font-size: .97rem; }
 </style>

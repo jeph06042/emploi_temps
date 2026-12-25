@@ -120,6 +120,7 @@ return static function (Router $r): void {
     $r->get('/responsable/cours',                           [ConsultationController::class, 'cours'], $resp);
     $r->get('/responsable/salles',                          [ConsultationController::class, 'salles'], $resp);
     $r->get('/responsable/structure',                       [ConsultationController::class, 'structure'], $resp);
+    $r->get('/responsable/disponibilites/{id}/pdf',         [DisponibiliteController::class, 'pdf'], $resp);
 
         // ----- Espace enseignant (module 5) -----
     $enseignant = ['roles' => ['ENSEIGNANT', 'RESPONSABLE']];

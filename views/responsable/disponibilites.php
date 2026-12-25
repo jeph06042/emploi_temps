@@ -320,7 +320,7 @@ if ($modeDate) {
     <?php if ($suivi): ?>
     <table class="dp-table">
         <thead>
-            <tr><th>Objet</th><th>Période</th><th>Limite</th><th>Réponses</th><th>Sans réponse</th></tr>
+            <tr><th>Objet</th><th>Période</th><th>Limite</th><th>Réponses</th><th>Sans réponse</th><th>Action</th></tr>
         </thead>
         <tbody>
         <?php foreach ($suivi as $s): ?>
@@ -331,13 +331,16 @@ if ($modeDate) {
                 $depasse = !$complet && $s['date_limite'] < $aujourdhui;
                 $part = $tot > 0 ? (int) round($rep * 100 / $tot) : 0;
                 $attente = array_values(array_filter(array_map('trim', explode(',', (string) ($s['en_attente'] ?? '')))));
+                $urgent = !$complet && !$depasse && $s['date_limite'] <= date('Y-m-d', strtotime('+' . \App\Models\DemandeDisponibilite::JOURS_ALERTE . ' days'));
+                $cible = (int) ($_GET['demande'] ?? 0) === (int) $s['id_demande'];
             ?>
-            <tr>
+            <tr<?= $cible ? ' style="background:#fffbeb;outline:2px solid #facc15"' : '' ?>>
                 <td class="main" data-label="Objet"><?= e($s['titre']) ?></td>
                 <td data-label="Période"><?= e(date('d/m/Y', strtotime($s['periode_debut']))) ?> – <?= e(date('d/m/Y', strtotime($s['periode_fin']))) ?></td>
                 <td data-label="Limite">
                     <?= e(date('d/m/Y', strtotime($s['date_limite']))) ?>
                     <?php if ($depasse): ?><span class="dp-pill late">Dépassée</span><?php endif; ?>
+                    <?php if ($urgent): ?><span class="dp-pill wait">Bientôt terminée</span><?php endif; ?>
                 </td>
                 <td data-label="Réponses">
                     <span>
@@ -350,12 +353,62 @@ if ($modeDate) {
                         <span class="dp-chips"><?php foreach ($attente as $nom): ?><span class="dp-mini"><?= e($nom) ?></span><?php endforeach; ?></span>
                     <?php else: ?>—<?php endif; ?>
                 </td>
+                <td data-label="Action">
+                    <?php if ($complet): ?>
+                        <span class="dp-pill ok">Complète</span>
+                    <?php else: ?>
+                        <form method="post" action="<?= e(url('responsable/disponibilites/' . (int) $s['id_demande'] . '/relancer')) ?>"
+                              data-confirm="Relancer les enseignants sans réponse ?" data-confirm-label="Relancer"
+                              style="display:grid;gap:.4rem;min-width:11rem;margin:0">
+                            <?= Csrf::field() ?>
+                            <label style="font-size:.75rem;font-weight:700">Nouvelle date limite
+                                <input type="date" name="date_limite" class="dp-input" required min="<?= e($aujourdhui) ?>"
+                                       value="<?= e(max(substr((string) $s['date_limite'], 0, 10), date('Y-m-d', strtotime('+3 days')))) ?>">
+                            </label>
+                            <button type="submit" class="dp-btn ghost" style="<?= $urgent || $depasse ? 'background:#facc15;border-color:#facc15' : '' ?>">
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Relancer
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table>
     <?php else: ?>
         <p class="dp-vide">Aucune demande lancée pour le moment.</p>
+    <?php endif; ?>
+</section>
+
+<!-- ============ Réponses classées en PDF ============ -->
+<?php $avecReponses = array_values(array_filter($suivi, static fn (array $s): bool => (int) $s['nb_reponses'] > 0)); ?>
+<section class="dp-card dp-reveal" id="reponses-pdf" style="--i:3">
+    <div class="dp-head">
+        <span class="dp-badge gold"><i class="fa-solid fa-folder-open"></i></span>
+        <div>
+            <h3 class="dp-title">Réponses reçues (fichiers PDF)</h3>
+        </div>
+    </div>
+    <?php if ($avecReponses): ?>
+    <table class="dp-table">
+        <thead><tr><th>Demande</th><th>Période</th><th>Réponses</th><th>Fichier</th></tr></thead>
+        <tbody>
+        <?php foreach ($avecReponses as $s): ?>
+            <tr>
+                <td class="main" data-label="Demande"><?= e($s['titre']) ?></td>
+                <td data-label="Période"><?= e($fmtDate($s['periode_debut'])) ?> – <?= e($fmtDate($s['periode_fin'])) ?></td>
+                <td data-label="Réponses"><span class="dp-pill <?= (int) $s['nb_reponses'] === (int) $s['nb_destinataires'] ? 'ok' : 'wait' ?>"><?= (int) $s['nb_reponses'] ?> / <?= (int) $s['nb_destinataires'] ?></span></td>
+                <td data-label="Fichier">
+                    <a class="dp-btn ghost" href="<?= e(url('responsable/disponibilites/' . (int) $s['id_demande'] . '/pdf')) ?>" download>
+                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Télécharger le PDF
+                    </a>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php else: ?>
+        <p class="dp-vide">Aucune réponse reçue pour le moment.</p>
     <?php endif; ?>
 </section>
 
