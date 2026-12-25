@@ -136,9 +136,12 @@ final class Envoi
              WHERE r.code = 'ADMIN' AND u.est_actif = 1"
         ), 'id_utilisateur');
 
+        $parAction = Database::all("SELECT action, COUNT(*) AS n FROM journal_action WHERE $filtre GROUP BY action ORDER BY n DESC, action LIMIT 6", $params);
+        $detail = implode(' · ', array_map(static fn (array $a): string => ucfirst(mb_strtolower(str_replace('_', ' ', $a['action']))) . ' : ' . $a['n'], $parAction));
+
         $sujet = "Journal d'activité : $total nouvelle(s) action(s)";
-        Database::transaction(function () use ($admins, $sujet, $texte, $total, $maxId): void {
-            Notification::notifier($admins, 'JOURNAL', $sujet, "$total nouvelle(s) action(s) enregistrée(s) dans le journal. Cliquez pour consulter le journal d'activité.", null, 'admin/journal');
+        Database::transaction(function () use ($admins, $sujet, $texte, $total, $maxId, $detail): void {
+            Notification::notifier($admins, 'JOURNAL', $sujet, "$detail. Ouvrez le journal pour le détail.", null, 'admin/journal');
             self::diffuser('journal', $admins, $sujet,
                 "Bonjour {prenom},\n\n$total nouvelle(s) action(s) dans le journal d'activité :\n\n$texte\nJournal complet : " . self::url('admin/journal') . "\n\n— EDT Universitaire");
             Database::exec('UPDATE suivi_journal_envoi SET dernier_id_journal = ? WHERE id = 1', [$maxId]);

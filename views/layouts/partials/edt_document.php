@@ -304,15 +304,7 @@ $logoDroite = url('assets/images/logo-enspd.png');
         </footer>
         <?php endif; ?>
 
-        <div class="edt-signature">
-            Le Directeur
-            <div class="edt-sceau">
-            <?php if ($sceaux): ?>
-                <img class="edt-cachet" src="<?= e($sceaux['cachet']) ?>" alt="Cachet">
-                <img class="edt-sign" src="<?= e($sceaux['signature']) ?>" alt="Signature">
-            <?php endif; ?>
-            </div>
-        </div>
+        <?php require VIEW_PATH . '/layouts/partials/edt_visa.php'; ?>
         <?php if ($lienVerif): ?>
         <div style="display:flex;align-items:center;gap:10px;font:10px Arial,sans-serif">
             <div data-qr="<?= e($lienVerif) ?>"></div>
@@ -346,6 +338,7 @@ $logoDroite = url('assets/images/logo-enspd.png');
 .edt-exporting .edt-document .edt-bilan { font-size: 14px !important; margin-top: 8px !important; }
 .edt-exporting .edt-document .edt-signature { font-size: 17px !important; margin-top: 8px !important; }
 </style>
+<?php require VIEW_PATH . '/layouts/partials/edt_police.php'; ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Helpers\Auth;
+use App\Helpers\PdfListe;
 use App\Helpers\RegleMetierException;
 use App\Helpers\Session;
 use App\Models\DemandeDisponibilite;
@@ -13,6 +14,7 @@ final class DisponibiliteController extends BaseController
 {
     public function index(array $p = []): void
     {
+        DemandeDisponibilite::rappelerResponsables();
         $enseignants = DemandeDisponibilite::enseignants();
         $selected = ctype_digit((string) ($_GET['enseignant'] ?? '')) ? (int) $_GET['enseignant'] : 0;
         if ($selected && !in_array($selected, array_map('intval', array_column($enseignants, 'id_pers')), true)) {
@@ -25,6 +27,62 @@ final class DisponibiliteController extends BaseController
             'rows'        => DemandeDisponibilite::dispos($selected ?: null),
             'suivi'       => DemandeDisponibilite::suivi(),
         ], 'responsable');
+    }
+
+    public function relancer(array $p): void
+    {
+        try {
+            $n = DemandeDisponibilite::relancer((int) $p['id'], (string) ($_POST['date_limite'] ?? ''), (int) Auth::id());
+            Session::flash('success', "Demande relancée auprès de $n enseignant(s).");
+        } catch (RegleMetierException $e) {
+            Session::flash('warning', $e->getMessage());
+        }
+        redirect('responsable/disponibilites');
+    }
+
+    /** PDF classé des réponses reçues pour une demande (reflète les créneaux déclarés au moment du téléchargement). */
+    public function pdf(array $p): void
+    {
+        $id = (int) $p['id'];
+        $d = DemandeDisponibilite::trouver($id) ?? abort(404);
+        $tous = DemandeDisponibilite::destinataires($id);
+        $repondus = array_values(array_filter($tous, static fn (array $x): bool => $x['date_reponse'] !== null));
+        $attente = array_values(array_filter($tous, static fn (array $x): bool => $x['date_reponse'] === null));
+        $date = static fn (string $v): string => date('d/m/Y', strtotime($v));
+
+        $pdf = new PdfListe();
+        $pdf->titre('Génie Informatique et Télécommunications', 'Réponses à la demande de disponibilité', [
+            $d['titre'],
+            'Période du ' . $date($d['periode_debut']) . ' au ' . $date($d['periode_fin']) . ' – Réponses : ' . count($repondus) . ' / ' . count($tous),
+        ]);
+        $section = static function (string $texte) use ($pdf): void {
+            if ($pdf->GetY() > 165) {
+                $pdf->AddPage();
+            }
+            $pdf->SetFont('Helvetica', 'B', 11);
+            $pdf->Cell(0, 7, mb_convert_encoding($texte, 'Windows-1252', 'UTF-8'), 0, 1);
+        };
+        foreach ($repondus as $x) {
+            $lignes = [];
+            foreach (DemandeDisponibilite::dispos((int) $x['id_pers']) as $r) {
+                $lignes[] = [DemandeDisponibilite::JOURS[$r['jour']] ?? $r['jour'],
+                             substr($r['heure_debut'], 0, 5) . ' – ' . substr($r['heure_fin'], 0, 5),
+                             $r['type_dispo'] === 'DISPONIBLE' ? 'Disponible' : 'Indisponible', $r['commentaire'] ?: '—'];
+            }
+            $section($x['prenom'] . ' ' . $x['nom'] . ' – répondu le ' . $date($x['date_reponse']));
+            $pdf->tableau([['Jour', 45, 'L'], ['Horaire', 45, 'C'], ['Statut', 40, 'C'], ['Commentaire', 147, 'L']],
+                $lignes ?: [['—', '—', '—', 'Aucun créneau enregistré actuellement.']]);
+            $pdf->Ln(4);
+        }
+        if ($attente) {
+            $section('Sans réponse');
+            $pdf->tableau([['N°', 15, 'C'], ['Nom complet', 100, 'L'], ['E-mail', 112, 'L'], ['Téléphone', 50, 'C']],
+                array_map(static fn (array $x, int $i): array => [(string) ($i + 1), $x['prenom'] . ' ' . $x['nom'], $x['email'] ?: '—', $x['phone'] ?: '—'],
+                    $attente, array_keys($attente)));
+        }
+        header('Cache-Control: private, no-store');
+        $pdf->Output('D', 'disponibilites_demande_' . $id . '_' . date('Y-m-d') . '.pdf');
+        exit;
     }
 
     public function demande(array $p = []): void

@@ -69,6 +69,7 @@ final class EtudiantController extends BaseController
 
         $this->view('admin/list', [
             'title' => 'Étudiants', 'subtitle' => 'Inscription administrative : formation, filière et semestre déterminent l\'emploi du temps visible.',
+            'exportUrl' => url('admin/etudiants/export-pdf') . '?' . http_build_query(array_filter($f)),
             'createUrl' => url('admin/etudiants/nouveau'), 'createLabel' => 'Nouvel étudiant',
             'columns' => [['matricule', 'Matricule', 'text'], ['nom', 'Nom', 'text'], ['libelle_formation', 'Formation', 'text'], ['libelle_filiere', 'Filière', 'text'],
                           ['numero_semestre', 'Semestre', 'text'], ['login', 'Compte', 'text'], ['est_actif', 'Statut', 'statut']],

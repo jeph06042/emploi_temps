@@ -93,6 +93,15 @@ try {
         error_log('Diffusion des réponses : ' . $e->getMessage());
     }
     try {
+        $rappels = \App\Models\DemandeDisponibilite::rappelerResponsables();
+        if ($rappels > 0) {
+            journaliser("disponibilités : $rappels rappel(s) au responsable");
+        }
+    } catch (Throwable $e) {
+        journaliser('ERREUR rappel des disponibilités : ' . $e->getMessage());
+        error_log('Rappel des disponibilités : ' . $e->getMessage());
+    }
+    try {
         $n = Envoi::resumeJournal();
         if ($n > 0) {
             journaliser("journal : $n ligne(s) résumée(s) pour les administrateurs");

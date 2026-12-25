@@ -53,6 +53,9 @@ $fin   = min($total, $page * $perPage);
 $pages = (int) ceil($total / max(1, $perPage));
 ?>
 <section class="ui-bar" style="align-items:flex-start;justify-content:flex-end" data-reveal>
+  <?php if (!empty($exportUrl)): ?>
+    <a href="<?= e($exportUrl) ?>" class="ui-btn" download><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Exporter en PDF</a>
+  <?php endif; ?>
   <?php if (!empty($createUrl)): ?>
     <a href="<?= e($createUrl) ?>" class="ui-btn gold"><i class="fa-solid fa-plus" aria-hidden="true"></i><?= e($createLabel) ?></a>
   <?php endif; ?>

@@ -18,7 +18,7 @@ $label = 'block text-sm';
 </section>
 
 <style>
-  .dir-grille table { width: 100%; min-width: 40rem; border-collapse: collapse; font-size: .8rem; text-align: center; }
+  .dir-grille table { width: 100%; min-width: 40rem; border-collapse: collapse; font-size: .98rem; text-align: center; }
   .dir-grille th, .dir-grille td { border: 1px solid #cbd5e1; padding: .4rem; }
 </style>
 

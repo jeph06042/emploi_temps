@@ -353,16 +353,15 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
             <span>Nombres d'EC restants : <?= str_pad((string) $bilan['restants'], 2, '0', STR_PAD_LEFT) ?></span>
         </footer>
 
-        <div class="edt-signature">
-            Le Directeur
-            <?php if ($signe): ?>
-                <div style="font-size:11px">Signé le <?= e(date('d/m/Y', strtotime($validation['signe_le']))) ?> · Code : <?= e($validation['code_verif']) ?></div>
-            <?php endif; ?>
-            <div class="edt-sceau">
-                <?php if ($cachet): ?><img class="edt-cachet" src="<?= e($cachet) ?>" alt="Cachet"><?php endif; ?>
-                <?php if ($signatureImg): ?><img class="edt-sign" src="<?= e($signatureImg) ?>" alt="Signature"><?php endif; ?>
-            </div>
-        </div>
+        <?php
+            $mentionVisa = $signe
+                ? '<small>Signé le ' . e(date('d/m/Y', strtotime($validation['signe_le']))) . ' · Code : ' . e($validation['code_verif']) . '</small>'
+                : '';
+            $sceauxVisa = $sceaux;
+            if (!$signe) { $sceaux = []; }
+            require VIEW_PATH . '/layouts/partials/edt_visa.php';
+            $sceaux = $sceauxVisa;
+        ?>
     </article>
 <?php endforeach; ?>
 </div>
@@ -387,6 +386,7 @@ $nomPdf = 'emploi-du-temps-' . ($slug !== '' ? $slug . '-' : '') . 's' . (int) (
 .edt-exporting .edt-document .edt-bilan { font-size: 14px !important; margin-top: 8px !important; }
 .edt-exporting .edt-document .edt-signature { font-size: 17px !important; margin-top: 8px !important; }
 </style>
+<?php require VIEW_PATH . '/layouts/partials/edt_police.php'; ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script>

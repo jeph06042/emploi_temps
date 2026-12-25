@@ -73,6 +73,7 @@ final class Form
                 $extra  = $type === 'number' ? ' min="' . (int) ($def['min'] ?? 0) . '" max="' . (int) ($def['max'] ?? 1000000) . '"' : '';
                 $extra .= $type === 'text' ? ' maxlength="' . (int) ($def['max'] ?? 255) . '"' : '';
                 $extra .= isset($def['autocomplete']) ? ' autocomplete="' . e($def['autocomplete']) . '"' : '';
+                $extra .= isset($def['placeholder']) ? ' placeholder="' . e($def['placeholder']) . '"' : '';
                 $controle = '<input type="' . $html5 . '"' . $attr . $extra . ' value="' . e($val) . '" class="' . $classe . '">';
         }
 
@@ -109,6 +110,11 @@ final class Form
     public static function filtre(string $nom, array $def, array $valeurs): string
     {
         $def['required'] = false;
+        // Dans les filtres, l'aide (« Nom, e-mail ou matricule ») s'affiche dans la zone de texte.
+        if (!empty($def['hint']) && ($def['type'] ?? 'text') === 'text') {
+            $def['placeholder'] = $def['hint'];
+            unset($def['hint']);
+        }
         return self::champ($nom, $def, $valeurs, []);
     }
 }

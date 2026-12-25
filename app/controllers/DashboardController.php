@@ -14,6 +14,7 @@ final class DashboardController extends BaseController
     }
     public function responsable(): void
     {
+        \App\Models\DemandeDisponibilite::rappelerResponsables();
         $this->view('responsable/dashboard', ['title' => 'Tableau de bord', 'stats' => Statistique::responsable()], 'responsable');
     }
 

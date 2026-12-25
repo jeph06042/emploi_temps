@@ -66,6 +66,7 @@ final class EnseignantController extends BaseController
 
         $this->view('admin/list', [
             'title' => 'Enseignants', 'subtitle' => 'Profils enseignants, comptes associés et responsables pédagogiques.',
+            'exportUrl' => url('admin/enseignants/export-pdf') . '?' . http_build_query(array_filter($f)),
             'createUrl' => url('admin/enseignants/nouveau'), 'createLabel' => 'Nouvel enseignant',
             'columns' => [['nom', 'Nom', 'text'], ['email', 'E-mail', 'text'], ['specialite', 'Spécialité', 'text'], ['grade', 'Grade', 'text'],
                           ['login', 'Compte', 'text'], ['est_actif', 'Statut', 'statut'], ['roles', 'Rôles', 'badges']],

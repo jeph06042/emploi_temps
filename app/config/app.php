@@ -24,9 +24,9 @@ return [
     'notifications' => [
         'url_application' => getenv('APP_URL') ?: 'http://localhost/emploi_temps/public',   // utilisée dans les liens des messages
         'indicatif'       => '237',
-        // Canaux par événement (EMAIL, WHATSAPP). Un canal n'est utilisé que si son bloc ci-dessous est « actif ».
+        // Canaux par événement (EMAIL, WHATSAPP, SMS). Un canal n'est utilisé que si son bloc ci-dessous est « actif ».
         'canaux' => [
-            'demande_dispo' => ['EMAIL', 'WHATSAPP'],   // responsable -> enseignants
+            'demande_dispo' => ['EMAIL', 'WHATSAPP', 'SMS'],   // responsable -> enseignants
             'reponse_dispo' => ['EMAIL', 'WHATSAPP'],   // enseignant -> responsable
             'publication'   => ['EMAIL', 'WHATSAPP'],   // étudiants et enseignants intervenants
             'journal'       => ['EMAIL'],               // administrateur (résumé des nouvelles lignes du journal)
@@ -45,6 +45,15 @@ return [
             'password'   => getenv('MAIL_PASSWORD') ?: '',
             'from_email' => getenv('MAIL_USER') ?: '',
             'from_nom'   => 'EDT Universitaire',
+        ],
+        // Passerelle SMS (SMS Gateway for Android). url = adresse COMPLÈTE d'envoi des messages.
+        // phrase_secrete : obligatoire en mode Cloud (chiffrement), vide en mode Local.
+        'sms' => [
+            'actif'          => (bool) getenv('SMS_GATEWAY_URL'),
+            'url'            => getenv('SMS_GATEWAY_URL') ?: '',
+            'user'           => getenv('SMS_GATEWAY_USER') ?: '',
+            'password'       => getenv('SMS_GATEWAY_PASSWORD') ?: '',
+            'phrase_secrete' => getenv('SMS_GATEWAY_PASSPHRASE') ?: '',
         ],
         'whatsapp' => [
             'actif' => false, 'url' => 'http://localhost:3000', 'cle_api' => '', 'session' => 'default',

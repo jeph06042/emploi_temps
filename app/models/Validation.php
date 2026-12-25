@@ -22,9 +22,22 @@ final class Validation
         $sceaux = [];
         if ($v && $v['statut'] === 'publie') {
             $img = fn (string $b) => 'data:image/png;base64,' . base64_encode(Coffre::dechiffrer($b));
-            $sceaux = ['cachet' => $img($v['image_cachet']), 'signature' => $img($v['image_signature'])];
+            $sceaux = ['cachet' => $img($v['image_cachet']), 'signature' => $img($v['image_signature']),
+                       'nom' => self::nomDirecteur((int) $v['directeur_id'])];
         }
         return ['validation' => $v, 'sceaux' => $sceaux];
+    }
+
+    /** Nom affiché sous le cachet : celui du compte qui a signé (grade inclus s'il est aussi enseignant). */
+    private static function nomDirecteur(int $idUtilisateur): string
+    {
+        return (string) Database::val(
+            "SELECT CONCAT_WS(' ', NULLIF(en.grade, ''), p.prenom, UPPER(p.nom))
+               FROM utilisateur u JOIN personne p ON p.id_pers = u.id_pers
+               LEFT JOIN enseignant en ON en.id_pers = p.id_pers
+              WHERE u.id_utilisateur = ?",
+            [$idUtilisateur]
+        );
     }
 
     private static function contenu(int $idEmploi): string
@@ -61,6 +74,13 @@ final class Validation
         }
         Database::exec('INSERT INTO validation_edt (id_emploi, contenu, soumis_par, soumis_le) VALUES (?, ?, ?, NOW())',
             [$idEmploi, self::contenu($idEmploi), $idUtilisateur]);
+        $directeurs = array_column(Database::all(
+            "SELECT u.id_utilisateur FROM utilisateur u JOIN utilisateur_role ur ON ur.id_utilisateur = u.id_utilisateur
+             JOIN role r ON r.id_role = ur.id_role WHERE r.code = 'DIRECTEUR' AND u.est_actif = 1"
+        ), 'id_utilisateur');
+        Notification::notifier($directeurs, 'INFO', 'Emploi du temps à signer',
+            sprintf('%s – %s (du %s au %s) attend votre signature.', $e['libelle_filiere'], $e['libelle_semestre'], date_courte($e['date_debut']), date_courte($e['date_fin'])),
+            $idEmploi, 'directeur/signatures');
     }
 
     public static function enAttente(): array
@@ -132,7 +152,7 @@ final class Validation
             throw new RegleMetierException('Phrase secrète ou code incorrect.');
         }
 
-        return Emploi::publier((int) $v['id_emploi'], function (\PDO $pdo) use ($v, $c, $cle, $pas, $dir): void {
+        $resultat = Emploi::publier((int) $v['id_emploi'], function (\PDO $pdo) use ($v, $c, $cle, $pas, $dir): void {
             if (self::contenu((int) $v['id_emploi']) !== $v['contenu']) {
                 throw new RegleMetierException('L’emploi du temps a changé depuis son envoi : rejetez-le.');
             }
@@ -146,6 +166,10 @@ final class Validation
             }
             $pdo->prepare('UPDATE directeur_coffre SET totp_dernier = ?, echecs = 0 WHERE id_utilisateur = ?')->execute([$pas, $dir]);
         });
+        Notification::notifier([(int) $v['soumis_par']], 'PUBLICATION', 'Emploi du temps signé et publié',
+            'Le directeur a signé l’emploi du temps que vous avez envoyé. Il est maintenant publié.',
+            (int) $v['id_emploi'], 'responsable/emplois/' . (int) $v['id_emploi']);
+        return $resultat;
     }
 
     public static function rejeter(int $id, int $dir, string $motif): void
@@ -154,8 +178,12 @@ final class Validation
         if ($motif === '') {
             throw new RegleMetierException('Indiquez le motif du rejet.');
         }
-        Database::exec("UPDATE validation_edt SET statut = 'rejete', motif = ?, directeur_id = ? WHERE id = ? AND statut = 'soumis'",
+        $modifie = Database::exec("UPDATE validation_edt SET statut = 'rejete', motif = ?, directeur_id = ? WHERE id = ? AND statut = 'soumis'",
             [mb_substr($motif, 0, 500), $dir, $id]);
+        if ($modifie && ($v = Database::row('SELECT id_emploi, soumis_par FROM validation_edt WHERE id = ?', [$id]))) {
+            Notification::notifier([(int) $v['soumis_par']], 'MODIFICATION', 'Emploi du temps rejeté', 'Motif : ' . $motif,
+                (int) $v['id_emploi'], 'responsable/emplois/' . (int) $v['id_emploi']);
+        }
     }
 
     public static function verifier(string $code): ?array

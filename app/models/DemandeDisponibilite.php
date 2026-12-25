@@ -63,6 +63,99 @@ final class DemandeDisponibilite
         );
     }
 
+    /** Nombre de jours avant la date limite à partir duquel le responsable est rappelé. */
+    public const JOURS_ALERTE = 2;
+
+    public static function trouver(int $id): ?array
+    {
+        return Database::row('SELECT * FROM demande_dispo WHERE id_demande = ?', [$id]);
+    }
+
+    /** Destinataires d'une demande, avec leur réponse éventuelle. */
+    public static function destinataires(int $id): array
+    {
+        return Database::all(
+            'SELECT p.id_pers, p.prenom, p.nom, p.email, p.phone, x.date_reponse, u.id_utilisateur
+             FROM demande_dispo_destinataire x
+             JOIN personne p ON p.id_pers = x.id_pers
+             LEFT JOIN utilisateur u ON u.id_pers = p.id_pers AND u.est_actif = 1
+             WHERE x.id_demande = ? ORDER BY p.nom, p.prenom',
+            [$id]
+        );
+    }
+
+    /**
+     * Prévient le responsable (cloche + e-mail) quand des réponses manquent et que la date limite approche ou vient
+     * de passer. Un seul rappel par demande et par date limite : le lien de la notification sert de marqueur.
+     */
+    public static function rappelerResponsables(): int
+    {
+        if ((int) Database::val("SELECT GET_LOCK('edt_rappel_dispo', 0)") !== 1) {
+            return 0;
+        }
+        try {
+            $demandes = Database::all(
+                'SELECT d.id_demande, d.titre, d.date_limite, d.cree_par, COUNT(*) AS manquants
+                 FROM demande_dispo d
+                 JOIN demande_dispo_destinataire x ON x.id_demande = d.id_demande AND x.date_reponse IS NULL
+                 WHERE d.cree_par IS NOT NULL AND d.date_limite BETWEEN ? AND ?
+                 GROUP BY d.id_demande, d.titre, d.date_limite, d.cree_par',
+                [date('Y-m-d', strtotime('-14 days')), date('Y-m-d', strtotime('+' . self::JOURS_ALERTE . ' days'))]
+            );
+            $n = 0;
+            foreach ($demandes as $d) {
+                $lien = 'responsable/disponibilites?demande=' . $d['id_demande'] . '&rappel=' . $d['date_limite'];
+                if (Database::val('SELECT 1 FROM notification WHERE id_utilisateur = ? AND lien = ? LIMIT 1', [$d['cree_par'], $lien])) {
+                    continue;
+                }
+                $titre = 'Relance à faire : ' . $d['titre'];
+                $texte = sprintf('%d enseignant(s) n\'ont pas encore répondu. Date limite %s le %s. Ouvrez le suivi pour relancer la demande.',
+                    $d['manquants'], $d['date_limite'] < date('Y-m-d') ? 'dépassée depuis' : 'fixée', self::d($d['date_limite']));
+                if (Notification::notifier([(int) $d['cree_par']], 'INFO', $titre, $texte, null, $lien) > 0) {
+                    Envoi::diffuser('demande_dispo', [(int) $d['cree_par']], mb_substr($titre, 0, 150),
+                        "Bonjour {prenom},\n\n$texte\n\n" . Envoi::url('responsable/disponibilites') . "\n\n— EDT Universitaire");
+                    $n++;
+                }
+            }
+            return $n;
+        } finally {
+            Database::val("SELECT RELEASE_LOCK('edt_rappel_dispo')");
+        }
+    }
+
+    /** Renvoie la demande aux seuls enseignants sans réponse, avec une nouvelle date limite. */
+    public static function relancer(int $id, string $dateLimite, int $idResponsable): int
+    {
+        return Database::transaction(function () use ($id, $dateLimite, $idResponsable): int {
+            $d = self::trouver($id) ?? throw new RegleMetierException('Demande introuvable.');
+            $dt = \DateTime::createFromFormat('Y-m-d', $dateLimite);
+            if (!$dt || $dt->format('Y-m-d') !== $dateLimite || $dateLimite < date('Y-m-d')) {
+                throw new RegleMetierException('Choisissez une date limite à partir d\'aujourd\'hui.');
+            }
+            $ids = [];
+            foreach (self::destinataires($id) as $x) {
+                if ($x['date_reponse'] === null && $x['id_utilisateur'] !== null) {
+                    $ids[] = (int) $x['id_utilisateur'];
+                }
+            }
+            if (!$ids) {
+                throw new RegleMetierException('Personne à relancer : tous les enseignants actifs ont répondu.');
+            }
+            Database::exec('UPDATE demande_dispo SET date_limite = ? WHERE id_demande = ?', [$dateLimite, $id]);
+
+            $titre   = mb_substr('Rappel : ' . $d['titre'], 0, 150);
+            $periode = self::d($d['periode_debut']) . ' au ' . self::d($d['periode_fin']);
+            $limite  = self::d($dateLimite);
+            Notification::notifier($ids, 'DEMANDE_DISPO', $titre,
+                sprintf('%s Période : du %s. Réponse avant le %s.', $d['message'], $periode, $limite), null, 'enseignant/disponibilites');
+            Envoi::diffuser('demande_dispo', $ids, $titre,
+                sprintf("Bonjour {prenom},\n\nNous attendons toujours vos disponibilités.\n\n%s\n\nPériode concernée : du %s.\nDate limite de réponse : %s.\n\nDéclarez-les ici : %s\n\n— EDT Universitaire",
+                    $d['message'], $periode, $limite, Envoi::url('enseignant/disponibilites')));
+            self::journal($idResponsable, 'DEMANDE_DISPO_RELANCEE', $id, ['titre' => $d['titre'], 'relances' => count($ids), 'date_limite' => $dateLimite]);
+            return count($ids);
+        });
+    }
+
     /**
      * Lance une demande : enregistrement, notification dans l'application, mise en file des e-mails et messages WhatsApp.
      * @param int[] $idsPers enseignants choisis

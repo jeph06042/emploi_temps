@@ -727,3 +727,11 @@
   }
 
 </style>
+
+<style>
+  /* Listes : police agrandie */
+  .ui-table { font-size: 1.04rem; }
+  .ui-table th { font-size: .85rem; }
+  .ui-table .ui-icobtn { font-size: .92rem; }
+  .ui-table .ui-pill { font-size: .86rem; }
+</style>

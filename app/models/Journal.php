@@ -44,7 +44,7 @@ final class Journal
         $decalage = max(0, $decalage);
         return Database::all(
             "SELECT j.id_journal AS id, j.date_action, COALESCE(u.login, '—') AS login, j.action,
-                    CONCAT_WS(' #', j.entite, j.id_entite) AS cible, j.adresse_ip, j.details
+                    CONCAT_WS(' #', j.entite, j.id_entite) AS cible, j.adresse_ip, j.user_agent, j.details
              FROM journal_action j LEFT JOIN utilisateur u ON u.id_utilisateur = j.id_utilisateur
              WHERE $w ORDER BY j.id_journal DESC LIMIT $limite OFFSET $decalage",
             $p

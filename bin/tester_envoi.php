@@ -76,6 +76,13 @@ try {
     if ($cmd === 'email' && isset($argv[2])) {
         Messagerie::email($argv[2], 'Test EDT Universitaire', "Ceci est un e-mail de test envoyé par l'application EDT.\nSi vous le lisez, la configuration Gmail fonctionne.");
         echo "E-mail envoyé à {$argv[2]}. Vérifiez la boîte de réception et les spams.\n";
+    } elseif ($cmd === 'sms' && isset($argv[2])) {
+        $n = Messagerie::normaliserNumero($argv[2]);
+        if (!$n) {
+            exit("Numéro invalide : utilisez l'indicatif, ex. 237690000000.\n");
+        }
+        Messagerie::sms($n, "Test EDT ENSPD");
+        echo "Demande acceptée par la passerelle pour $n. Vérifiez la réception sur le téléphone.\n";
     } elseif ($cmd === 'whatsapp' && isset($argv[2])) {
         $n = Messagerie::normaliserNumero($argv[2]);
         if (!$n) {
@@ -84,7 +91,7 @@ try {
         Messagerie::whatsapp($n, "Test EDT Universitaire : si vous lisez ce message, WhatsApp fonctionne.");
         echo "WhatsApp envoyé à $n.\n";
     } else {
-        echo "Usage : php bin/tester_envoi.php etat | email adresse | whatsapp numero\n";
+        echo "Usage : php bin/tester_envoi.php etat | email adresse | sms numero | whatsapp numero\n";
     }
 } catch (Throwable $e) {
     echo "ÉCHEC : " . $e->getMessage() . "\nVoir docs/GUIDE_MAIL_WHATSAPP.md, section Dépannage.\n";
