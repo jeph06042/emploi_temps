@@ -53,7 +53,7 @@ final class Envoi
             $valeurs = ['{prenom}' => $p['prenom'], '{nom}' => $p['nom']];
             foreach ($canaux as $canal) {
                 // Un SMS est payant : texte court (à défaut, le sujet seul).
-                $corps = strtr($canal === 'SMS' ? ($modeleSms ?? $sujet) : $modele, $valeurs);
+                $corps = strtr($modele, $valeurs);
                 $dest = $canal === 'EMAIL' ? trim((string) $p['email']) : Messagerie::normaliserNumero($p['phone']);
                 if ($dest) {
                     $lignes[] = [$canal, mb_substr($dest, 0, 150), mb_substr($sujet, 0, 150), $corps];
