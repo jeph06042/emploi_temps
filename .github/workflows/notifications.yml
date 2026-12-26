@@ -33,7 +33,7 @@ jobs:
             -X POST \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             -H "Accept: text/plain" \
-            https://emploi-temps.ethiodeploy.app/cron-notifications.php)
+            https://edt-enspd.ethiodeploy.app/cron-notifications.php)
 
           echo "Code HTTP : $code"
           echo "----- réponse du serveur -----"
