@@ -129,7 +129,7 @@ final class DisponibiliteController extends BaseController
             Session::flash('warning', $e->getMessage());
             redirect('responsable/disponibilites');
         }
-        $msg = $r['destinataires'] . ' enseignant(s) notifié(s) : cloche immédiate, e-mail et WhatsApp à l\'envoi planifié.';
+        $msg = $r['destinataires'] . ' enseignant(s) ont été notifié(s) de la demande de disponibilité.';
         if ($r['sans_compte'] > 0) {
             $msg .= ' ' . $r['sans_compte'] . ' enseignant(s) sans compte actif ont été ignoré(s).';
         }

@@ -15,7 +15,8 @@ final class Envoi
 {
     public static function canalActif(string $canal): bool
     {
-        return (bool) Config::get($canal === 'EMAIL' ? 'app.notifications.mail.actif' : 'app.notifications.whatsapp.actif', false);
+        $bloc = ['EMAIL' => 'mail', 'WHATSAPP' => 'whatsapp', 'SMS' => 'sms'][$canal] ?? '';
+        return $bloc !== '' && (bool) Config::get("app.notifications.$bloc.actif", false);
     }
 
     public static function url(string $chemin): string
@@ -49,8 +50,10 @@ final class Envoi
         );
         $lignes = [];
         foreach ($personnes as $p) {
-            $corps = strtr($modele, ['{prenom}' => $p['prenom'], '{nom}' => $p['nom']]);
+            $valeurs = ['{prenom}' => $p['prenom'], '{nom}' => $p['nom']];
             foreach ($canaux as $canal) {
+                // Un SMS est payant : texte court (à défaut, le sujet seul).
+                $corps = strtr($canal === 'SMS' ? ($modeleSms ?? $sujet) : $modele, $valeurs);
                 $dest = $canal === 'EMAIL' ? trim((string) $p['email']) : Messagerie::normaliserNumero($p['phone']);
                 if ($dest) {
                     $lignes[] = [$canal, mb_substr($dest, 0, 150), mb_substr($sujet, 0, 150), $corps];
@@ -84,7 +87,7 @@ final class Envoi
         ), 'id_utilisateur');
 
         $sujet = $remplace ? 'Emploi du temps modifié' : 'Nouvel emploi du temps publié';
-        $base  = "Bonjour {prenom},\n\nL'emploi du temps %s – %s (du %s) $quoi.\n\nConsultez-le ici : %s\n\n— EDT Universitaire";
+        $base  = "Bonjour {prenom},\n\nL'emploi du temps %s – %s (du %s) $quoi.\n\nConsultez-le ici : %s\n\n - EDT Universitaire";
         self::diffuser('publication', $etudiants, $sujet,
             sprintf($base, $e['libelle_filiere'], $e['libelle_semestre'], $periode, self::url('etudiant/emploi')));
         self::diffuser('publication', $intervenants, $sujet,
@@ -117,7 +120,7 @@ final class Envoi
 
         $max = max(1, (int) Config::get('app.notifications.journal_max_lignes', 50));
         $lignes = array_reverse(Database::all(
-            "SELECT j.date_action, COALESCE(u.login, '—') AS login, j.action, CONCAT_WS(' #', j.entite, j.id_entite) AS cible
+            "SELECT j.date_action, COALESCE(u.login, ' -') AS login, j.action, CONCAT_WS(' #', j.entite, j.id_entite) AS cible
              FROM journal_action j LEFT JOIN utilisateur u ON u.id_utilisateur = j.id_utilisateur
              WHERE " . str_replace(['id_journal', 'action NOT IN'], ['j.id_journal', 'j.action NOT IN'], $filtre) . " ORDER BY j.id_journal DESC LIMIT $max",
             $params
@@ -143,7 +146,7 @@ final class Envoi
         Database::transaction(function () use ($admins, $sujet, $texte, $total, $maxId, $detail): void {
             Notification::notifier($admins, 'JOURNAL', $sujet, "$detail. Ouvrez le journal pour le détail.", null, 'admin/journal');
             self::diffuser('journal', $admins, $sujet,
-                "Bonjour {prenom},\n\n$total nouvelle(s) action(s) dans le journal d'activité :\n\n$texte\nJournal complet : " . self::url('admin/journal') . "\n\n— EDT Universitaire");
+                "Bonjour {prenom},\n\n$total nouvelle(s) action(s) dans le journal d'activité :\n\n$texte\nJournal complet : " . self::url('admin/journal') . "\n\n - EDT Universitaire");
             Database::exec('UPDATE suivi_journal_envoi SET dernier_id_journal = ? WHERE id = 1', [$maxId]);
         });
         return $total;
@@ -158,7 +161,7 @@ final class Envoi
         $rows = Database::all('SELECT id_notification, id_utilisateur, titre, message, lien FROM notification WHERE diffusee = 0 ORDER BY id_notification LIMIT 100');
         foreach ($rows as $r) {
             self::diffuser('reponse_dispo', [(int) $r['id_utilisateur']], $r['titre'],
-                "Bonjour {prenom},\n\n{$r['message']}\n\nConsultez : " . self::url((string) $r['lien']) . "\n\n— EDT Universitaire");
+                "Bonjour {prenom},\n\n{$r['message']}\n\nConsultez : " . self::url((string) $r['lien']) . "\n\n - EDT Universitaire");
             Database::exec('UPDATE notification SET diffusee = 1 WHERE id_notification = ?', [$r['id_notification']]);
         }
         return count($rows);

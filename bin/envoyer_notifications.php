@@ -125,7 +125,7 @@ try {
         // E-mails d'abord, WhatsApp ensuite (tri stable : l'ordre d'id est conservé dans chaque canal).
         usort($lot, static fn(array $a, array $b): int => ($a['canal'] === 'EMAIL' ? 0 : 1) <=> ($b['canal'] === 'EMAIL' ? 0 : 1));
 
-        foreach ($lot as $m) {
+    foreach ($lot as $m) {
             if (time() - $debut >= $budget) {
                 break 2;
             }
@@ -134,6 +134,9 @@ try {
                 if ($m['canal'] === 'EMAIL') {
                     Messagerie::email($m['destinataire'], $m['sujet'], $m['corps']);
                     usleep(300000);
+                } elseif ($m['canal'] === 'SMS') {
+                    Messagerie::sms($m['destinataire'], $m['corps']);
+                    sleep(2); // évite les rafales côté téléphone et opérateur
                 } elseif ($m['canal'] === 'WHATSAPP') {
                     Messagerie::whatsapp($m['destinataire'], $m['corps']);
                     sleep(max(1, $pauseWa) + random_int(0, 2)); // cadence « humaine » : limite le risque de blocage du numéro

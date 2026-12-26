@@ -9,7 +9,7 @@ use App\Helpers\RegleMetierException;
 /** Demandes de disponibilité lancées par le responsable. La réponse est détectée par le déclencheur SQL trg_dispo_ens_ai (voir migration). */
 final class DemandeDisponibilite
 {
-    public const JOURS = ['LUNDI' => 'Lundi', 'MARDI' => 'Mardi', 'MERCREDI' => 'Mercredi', 'JEUDI' => 'Jeudi', 'VENDREDI' => 'Vendredi', 'SAMEDI' => 'Samedi', 'DIMANCHE' => 'Dimanche'];
+    public const JOURS = ['LUNDI' => 'Lundi', 'MARDI' => 'Mardi', 'MERCREDI' => 'Mercredi', 'JEUDI' => 'Jeudi', 'VENDREDI' => 'Vendredi', 'SAMEDI' => 'Samedi'];
 
     private static function d(string $date): string
     {
@@ -43,7 +43,7 @@ final class DemandeDisponibilite
             "SELECT d.id_dispo, p.prenom, p.nom, d.jour, d.heure_debut, d.heure_fin, d.type_dispo, d.commentaire
              FROM dispo_ens d JOIN personne p ON p.id_pers = d.id_pers
              WHERE (? IS NULL OR d.id_pers = ?)
-             ORDER BY p.nom, p.prenom, FIELD(d.jour, 'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'), d.heure_debut
+             ORDER BY p.nom, p.prenom, FIELD(d.jour, 'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'), d.heure_debut
              LIMIT 3000",
             [$idPers, $idPers]
         );
@@ -193,9 +193,18 @@ final class DemandeDisponibilite
             Notification::notifier($idsUtilisateurs, 'DEMANDE_DISPO', $d['titre'],
                 sprintf('%s Période : du %s. Réponse avant le %s.', $d['message'], $periode, $limite), null, 'enseignant/disponibilites');
 
-            Envoi::diffuser('demande_dispo', $idsUtilisateurs, $d['titre'],
-                sprintf("Bonjour {prenom},\n\n%s\n\nPériode concernée : du %s.\nDate limite de réponse : %s.\n\nDéclarez vos disponibilités ici : %s\n\n— EDT Universitaire",
-                    $d['message'], $periode, $limite, Envoi::url('enseignant/disponibilites')));
+            Envoi::diffuser('demande_dispo',
+                $idsUtilisateurs,
+                $d['titre'],
+                sprintf(
+                    "Bonjour {prenom},\n\n%s\n\nPériode concernée : du %s.\nDate limite de réponse : %s.\n\nDéclarez vos disponibilités ici : %s\n\n - EDT Universitaire",
+                    $d['message'], $periode, $limite, Envoi::url('enseignant/disponibilites')
+                ),
+                sprintf(
+                    "Bonjour {prenom},\n\n%s\n\nPériode concernée : du %s.\nDate limite de réponse : %s.\n\nDéclarez vos disponibilités ici : %s\n\n - EDT Universitaire",
+                    $d['message'], $periode, $limite, Envoi::url('enseignant/disponibilites')
+                ),
+            );
 
             self::journal($idResponsable, 'DEMANDE_DISPO_LANCEE', $id, ['titre' => $d['titre'], 'destinataires' => count($avecCompte)]);
 
