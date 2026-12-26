@@ -168,9 +168,9 @@ final class Envoi
     }
 
     /** Messages à envoyer (id croissants, après $apresId), sur les canaux activés uniquement. */
-    public static function prochains(int $apresId, int $limite, int $maxTentatives): array
+     public static function prochains(int $apresId, int $limite, int $maxTentatives): array
     {
-        $canaux = array_values(array_filter(['EMAIL', 'WHATSAPP'], [self::class, 'canalActif']));
+        $canaux = array_values(array_filter(['EMAIL', 'WHATSAPP', 'SMS'], [self::class, 'canalActif']));
         if (!$canaux) {
             return [];
         }
