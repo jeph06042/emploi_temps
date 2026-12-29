@@ -24,7 +24,7 @@ final class Consultation
     public static function compterDispos(array $f): int
     {
         [$w, $p] = self::filtresDispo($f);
-        return (int) Database::val("SELECT COUNT(*) FROM dispo_ens d WHERE $w", $p);
+        return (int) Database::val("SELECT COUNT(*) FROM dispo_active d WHERE $w", $p);
     }
 
     public static function dispos(array $f, int $limite, int $decalage): array
@@ -34,7 +34,7 @@ final class Consultation
         $decalage = max(0, $decalage);
         return Database::all(
             "SELECT d.id_dispo AS id, CONCAT_WS(' ', NULLIF(e.grade, ''), UPPER(pe.nom), pe.prenom) AS enseignant, d.jour, d.heure_debut, d.heure_fin, d.type_dispo, d.commentaire
-             FROM dispo_ens d JOIN enseignant e ON e.id_pers = d.id_pers JOIN personne pe ON pe.id_pers = d.id_pers
+             FROM dispo_active d JOIN enseignant e ON e.id_pers = d.id_pers JOIN personne pe ON pe.id_pers = d.id_pers
              WHERE $w ORDER BY pe.nom, pe.prenom, FIELD(d.jour, 'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'), d.heure_debut
              LIMIT $limite OFFSET $decalage",
             $p

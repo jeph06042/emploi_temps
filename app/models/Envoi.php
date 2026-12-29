@@ -64,6 +64,9 @@ final class Envoi
             $vals = implode(',', array_fill(0, count($lot), '(?, ?, ?, ?)'));
             Database::exec("INSERT INTO envoi_notification (canal, destinataire, sujet, corps) VALUES $vals", array_merge(...$lot));
         }
+        if ($lignes) {
+            \App\Helpers\Expediteur::planifier();
+        }
         return count($lignes);
     }
 

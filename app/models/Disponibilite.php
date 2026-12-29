@@ -23,7 +23,7 @@ final class Disponibilite
     public static function declarations(?int $enseignant = null): array
     {
         $sql = "SELECT d.*, p.nom, p.prenom
-                FROM dispo_ens d
+                FROM dispo_active d
                 JOIN personne p ON p.id_pers = d.id_pers";
         $params = [];
 
@@ -42,7 +42,7 @@ final class Disponibilite
     public static function declarationsEnseignant(int $enseignant): array
     {
         return Database::all(
-            "SELECT * FROM dispo_ens
+            "SELECT * FROM dispo_active
              WHERE id_pers = ?
              ORDER BY FIELD(jour,'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'),
                       heure_debut",

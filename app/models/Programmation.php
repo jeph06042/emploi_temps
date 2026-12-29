@@ -82,7 +82,7 @@ final class Programmation
         }
         $jour=strtoupper(['','LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'][(int)(new \DateTimeImmutable($date))->format('N')]);
         foreach(array_unique(array_map('intval',$d['enseignants']??[])) as $ens){
-            $dispos=Database::all('SELECT heure_debut,heure_fin,type_dispo FROM dispo_ens WHERE id_pers=? AND jour=?',[$ens,$jour]);
+            $dispos=Database::all('SELECT heure_debut,heure_fin,type_dispo FROM dispo_active WHERE id_pers=? AND jour=?',[$ens,$jour]);
             if (!$dispos) {
                 $conflits[]='Un enseignant n’a pas encore déclaré ses disponibilités pour ce jour.';
                 continue;
@@ -140,7 +140,7 @@ final class Programmation
     { if(Database::exec("UPDATE emploi_temps SET statut='ARCHIVE' WHERE id_emploi=? AND statut='PUBLIE'",[$id])!==1) throw new RuntimeException('Seul un emploi publié peut être archivé.'); }
 
     public static function disponibilites(int $enseignant): array
-    { return Database::all('SELECT * FROM dispo_ens WHERE id_pers=? ORDER BY FIELD(jour,"LUNDI","MARDI","MERCREDI","JEUDI","VENDREDI","SAMEDI","DIMANCHE"),heure_debut',[$enseignant]); }
+    { return Database::all('SELECT * FROM dispo_active WHERE id_pers=? ORDER BY FIELD(jour,"LUNDI","MARDI","MERCREDI","JEUDI","VENDREDI","SAMEDI","DIMANCHE"),heure_debut',[$enseignant]); }
 
     public static function enregistrerDisponibilite(int $ens,array $d,?int $id=null): void
     {

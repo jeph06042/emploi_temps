@@ -89,7 +89,7 @@ final class EspaceEnseignantController extends BaseController
         if ($erreurs) $this->retour('enseignant/disponibilites',$erreurs);
         // Les plages qui se chevauchent le même jour sont refusées pour éviter des déclarations contradictoires.
         $overlap=(int)Database::val(
-            'SELECT COUNT(*) FROM dispo_ens WHERE id_pers=? AND jour=? AND heure_debut < ? AND heure_fin > ?',
+            'SELECT COUNT(*) FROM dispo_active WHERE id_pers=? AND jour=? AND heure_debut < ? AND heure_fin > ?',
             [$this->pers(),$jour,$fin,$debut]
         );
         if ($overlap) {
@@ -100,6 +100,7 @@ final class EspaceEnseignantController extends BaseController
         $id=EspaceEnseignant::ajouterDisponibilite($this->pers(),[
             'jour'=>$jour,'heure_debut'=>$debut.':00','heure_fin'=>$fin.':00','type_dispo'=>$type,'commentaire'=>$commentaire
         ]);
+        \App\Helpers\Expediteur::planifier(); // prévient le responsable tout de suite
         Logger::log('DISPONIBILITE_ENSEIGNANT_AJOUT', 'dispo_ens', $id, ['jour'=>$jour,'type'=>$type]);
         Session::flash('success','Votre plage a été enregistrée.');
         redirect('enseignant/disponibilites');

@@ -14,6 +14,7 @@ final class DisponibiliteController extends BaseController
 {
     public function index(array $p = []): void
     {
+        DemandeDisponibilite::archiverExpirees();
         DemandeDisponibilite::rappelerResponsables();
         $enseignants = DemandeDisponibilite::enseignants();
         $selected = ctype_digit((string) ($_GET['enseignant'] ?? '')) ? (int) $_GET['enseignant'] : 0;
@@ -47,6 +48,7 @@ final class DisponibiliteController extends BaseController
         $d = DemandeDisponibilite::trouver($id) ?? abort(404);
         $tous = DemandeDisponibilite::destinataires($id);
         $repondus = array_values(array_filter($tous, static fn (array $x): bool => $x['date_reponse'] !== null));
+        usort($repondus, static fn (array $a, array $b): int => $a['date_reponse'] <=> $b['date_reponse']);
         $attente = array_values(array_filter($tous, static fn (array $x): bool => $x['date_reponse'] === null));
         $date = static fn (string $v): string => date('d/m/Y', strtotime($v));
 
@@ -64,7 +66,7 @@ final class DisponibiliteController extends BaseController
         };
         foreach ($repondus as $x) {
             $lignes = [];
-            foreach (DemandeDisponibilite::dispos((int) $x['id_pers']) as $r) {
+            foreach (DemandeDisponibilite::disposDemande($id, (int) $x['id_pers']) as $r) {
                 $lignes[] = [DemandeDisponibilite::JOURS[$r['jour']] ?? $r['jour'],
                              substr($r['heure_debut'], 0, 5) . ' – ' . substr($r['heure_fin'], 0, 5),
                              $r['type_dispo'] === 'DISPONIBLE' ? 'Disponible' : 'Indisponible', $r['commentaire'] ?: '—'];

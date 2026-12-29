@@ -116,7 +116,7 @@ final class EspaceEnseignant
                 heure_fin,
                 type_dispo,
                 commentaire
-             FROM dispo_ens
+             FROM dispo_active
              WHERE id_pers = ?
              ORDER BY
                 FIELD(

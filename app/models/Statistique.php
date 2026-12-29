@@ -60,7 +60,7 @@ final class Statistique
                  WHERE se.id_pers = :p AND s.date_seance >= CURDATE()",
                 ['p' => $idPers]
             ),
-            'dispos'  => self::un('SELECT COUNT(*) FROM dispo_ens WHERE id_pers = :p', ['p' => $idPers]),
+            'dispos'  => self::un('SELECT COUNT(*) FROM dispo_active WHERE id_pers = :p', ['p' => $idPers]),
         ];
     }
 

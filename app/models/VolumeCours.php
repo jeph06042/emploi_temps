@@ -15,7 +15,7 @@ use DateTimeImmutable;
  *   - épuisé   : heures des périodes déjà PUBLIÉES (déduites dès la publication) ;
  *   - effectué : part de ces heures dont la date est déjà passée ;
  *   - restant  : volume du cours − épuisé − heures du brouillon en cours.
- * Une séance commune à plusieurs filières (même cours, jour, heures, période) n'est comptée qu'une fois.
+ * Chaque filière a son propre compteur, y compris pour les cours de tronc commun.
  */
 final class VolumeCours
 {
@@ -46,7 +46,7 @@ final class VolumeCours
 
     /**
      * Séances comptées pour un cours, vues depuis un emploi du temps.
-     * Sont comptés : cet emploi, les autres filières du semestre (séances communes dédoublonnées) et les périodes
+     * Sont comptés uniquement cet emploi et les périodes
      * déjà publiées de la même cible qui ne chevauchent pas cet emploi (les versions qu'il remplace sont ignorées).
      * @return array<string, array{sec:int, effectue:int, courant:bool}>
      */
@@ -56,10 +56,10 @@ final class VolumeCours
             "SELECT WEEKDAY(s.date_seance) AS jour, s.heure_debut, s.heure_fin, e.id_emploi, e.date_debut, e.date_fin
              FROM seance s JOIN emploi_temps e ON e.id_emploi = s.id_emploi
              WHERE s.id_cours = ? AND e.id_semestre = ? AND e.statut <> 'ARCHIVE' AND s.id_seance <> ?
+               AND e.id_formation = ? AND e.id_filiere = ?
                AND (e.id_emploi = ?
-                    OR NOT (e.id_formation = ? AND e.id_filiere = ?)
                     OR (e.statut = 'PUBLIE' AND (e.date_fin < ? OR e.date_debut > ?)))",
-            [$idCours, $emploi['id_semestre'], $sauf ?? 0, $emploi['id'], $emploi['id_formation'], $emploi['id_filiere'], $emploi['date_debut'], $emploi['date_fin']]
+            [$idCours, $emploi['id_semestre'], $sauf ?? 0, $emploi['id_formation'], $emploi['id_filiere'], $emploi['id'], $emploi['date_debut'], $emploi['date_fin']]
         );
         $aujourdhui = date('Y-m-d');
         $out = [];
@@ -109,7 +109,7 @@ final class VolumeCours
     {
         $cours = Database::all('SELECT id_cours, code_cours, libelle_cours, volume_hre, numero_semestre FROM cours ORDER BY numero_semestre, code_cours');
         $rows = Database::all(
-            "SELECT s.id_cours, WEEKDAY(s.date_seance) AS jour, s.heure_debut, s.heure_fin, e.date_debut, e.date_fin
+            "SELECT s.id_cours, WEEKDAY(s.date_seance) AS jour, s.heure_debut, s.heure_fin, e.date_debut, e.date_fin, e.id_filiere
              FROM seance s JOIN emploi_temps e ON e.id_emploi = s.id_emploi WHERE e.statut = 'PUBLIE'"
         );
         $aujourdhui = date('Y-m-d');
@@ -118,18 +118,23 @@ final class VolumeCours
             $jour = (int) $r['jour'];
             $cle = $jour . '|' . $r['heure_debut'] . '|' . $r['heure_fin'] . '|' . $r['date_debut'] . '|' . $r['date_fin'];
             $duree = Duree::secondes($r['heure_debut'], $r['heure_fin']);
-            $par[(int) $r['id_cours']][$cle] = [
+            $par[(int) $r['id_cours']][(int) $r['id_filiere']][$cle] = [
                 $duree * self::occurrences($jour, $r['date_debut'], $r['date_fin']),
                 $duree * self::occurrences($jour, $r['date_debut'], min($r['date_fin'], $aujourdhui)),
             ];
         }
+        $filieres = [];
+        foreach (Database::all('SELECT id_cours, id_filiere FROM cours_filiere') as $l) {
+            $filieres[(int) $l['id_cours']][] = (int) $l['id_filiere'];
+        }
         $out = [];
         foreach ($cours as $c) {
-            $epuise = $effectue = 0;
-            foreach ($par[(int) $c['id_cours']] ?? [] as [$tot, $fait]) {
-                $epuise += $tot;
-                $effectue += $fait;
+            $totaux = [];
+            foreach ($filieres[(int) $c['id_cours']] ?? [] as $idFiliere) {
+                $seances = $par[(int) $c['id_cours']][$idFiliere] ?? [];
+                $totaux[] = [array_sum(array_column($seances, 0)), array_sum(array_column($seances, 1))];
             }
+            [$epuise, $effectue] = $totaux ? min($totaux) : [0, 0];
             $volume = (int) $c['volume_hre'] * 3600;
             $out[] = ['code' => $c['code_cours'], 'libelle' => $c['libelle_cours'], 'semestre' => (int) $c['numero_semestre'],
                       'volume' => $volume, 'epuise' => $epuise, 'effectue' => $effectue, 'restant' => max(0, $volume - $epuise)];

@@ -132,7 +132,7 @@ final class Conflits
         }
 
         $jour = self::JOURS[(int) (new \DateTimeImmutable($c['date']))->format('N') - 1];
-        $dispos = Database::all('SELECT type_dispo, heure_debut, heure_fin, commentaire FROM dispo_ens WHERE id_pers = ? AND jour = ?', [$idPers, $jour]);
+        $dispos = Database::all('SELECT type_dispo, heure_debut, heure_fin, commentaire FROM dispo_active WHERE id_pers = ? AND jour = ?', [$idPers, $jour]);
         $aDispo = false;
         $couvert = false;
         foreach ($dispos as $d) {

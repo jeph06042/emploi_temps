@@ -41,7 +41,7 @@ final class DemandeDisponibilite
     {
         return Database::all(
             "SELECT d.id_dispo, p.prenom, p.nom, d.jour, d.heure_debut, d.heure_fin, d.type_dispo, d.commentaire
-             FROM dispo_ens d JOIN personne p ON p.id_pers = d.id_pers
+             FROM dispo_active d JOIN personne p ON p.id_pers = d.id_pers
              WHERE (? IS NULL OR d.id_pers = ?)
              ORDER BY p.nom, p.prenom, FIELD(d.jour, 'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'), d.heure_debut
              LIMIT 3000",
@@ -49,13 +49,37 @@ final class DemandeDisponibilite
         );
     }
 
+    /** Archive les creneaux d'une demande (rien n'est supprime). */
+    public static function cloturer(int $id): void
+    {
+        Database::transaction(function () use ($id): void {
+            Database::exec('UPDATE dispo_ens SET archive_le = NOW() WHERE id_demande = ? AND archive_le IS NULL', [$id]);
+            Database::exec('UPDATE demande_dispo SET cloturee_le = NOW() WHERE id_demande = ? AND cloturee_le IS NULL', [$id]);
+        });
+    }
+
+    public static function archiverExpirees(): void
+    {
+        foreach (Database::all('SELECT id_demande FROM demande_dispo WHERE cloturee_le IS NULL AND periode_fin < CURDATE()') as $d) {
+            self::cloturer((int) $d['id_demande']);
+        }
+    }
+
+    /** Creneaux rattaches a une demande, archives compris (PDF). */
+    public static function disposDemande(int $id, int $idPers): array
+    {
+        return Database::all("SELECT * FROM dispo_ens WHERE id_demande = ? AND id_pers = ?
+            ORDER BY FIELD(jour,'LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'), heure_debut", [$id, $idPers]);
+    }
+
     /** Suivi des dernières demandes : réponses reçues et enseignants à relancer. */
     public static function suivi(): array
     {
         return Database::all(
-            "SELECT d.id_demande, d.titre, d.periode_debut, d.periode_fin, d.date_limite, d.date_creation,
+            "SELECT d.id_demande, d.titre, d.periode_debut, d.periode_fin, d.date_limite, d.date_creation, d.cloturee_le,
                     COUNT(x.id_pers) AS nb_destinataires, COUNT(x.date_reponse) AS nb_reponses,
-                    GROUP_CONCAT(CASE WHEN x.date_reponse IS NULL THEN CONCAT(p.prenom, ' ', p.nom) END ORDER BY p.nom SEPARATOR ', ') AS en_attente
+                    GROUP_CONCAT(CASE WHEN x.date_reponse IS NULL THEN CONCAT(p.prenom, ' ', p.nom) END ORDER BY p.nom SEPARATOR ', ') AS en_attente,
+                    GROUP_CONCAT(CASE WHEN x.date_reponse IS NOT NULL THEN CONCAT(p.prenom, ' ', p.nom, ' – ', DATE_FORMAT(x.date_reponse, '%d/%m %H:%i')) END ORDER BY x.date_reponse SEPARATOR '|') AS repondu
              FROM demande_dispo d
              LEFT JOIN demande_dispo_destinataire x ON x.id_demande = d.id_demande
              LEFT JOIN personne p ON p.id_pers = x.id_pers
@@ -98,7 +122,7 @@ final class DemandeDisponibilite
                 'SELECT d.id_demande, d.titre, d.date_limite, d.cree_par, COUNT(*) AS manquants
                  FROM demande_dispo d
                  JOIN demande_dispo_destinataire x ON x.id_demande = d.id_demande AND x.date_reponse IS NULL
-                 WHERE d.cree_par IS NOT NULL AND d.date_limite BETWEEN ? AND ?
+                 WHERE d.cloturee_le IS NULL AND d.cree_par IS NOT NULL AND d.date_limite BETWEEN ? AND ?
                  GROUP BY d.id_demande, d.titre, d.date_limite, d.cree_par',
                 [date('Y-m-d', strtotime('-14 days')), date('Y-m-d', strtotime('+' . self::JOURS_ALERTE . ' days'))]
             );
