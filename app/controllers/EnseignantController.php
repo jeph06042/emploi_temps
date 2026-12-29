@@ -65,11 +65,12 @@ final class EnseignantController extends BaseController
         unset($r);
 
         $this->view('admin/list', [
+            'iconesSeules' => true,
             'title' => 'Enseignants', 'subtitle' => 'Profils enseignants, comptes associés et responsables pédagogiques.',
             'exportUrl' => url('admin/enseignants/export-pdf') . '?' . http_build_query(array_filter($f)),
             'createUrl' => url('admin/enseignants/nouveau'), 'createLabel' => 'Nouvel enseignant',
             'columns' => [['nom', 'Nom', 'text'], ['email', 'E-mail', 'text'], ['specialite', 'Spécialité', 'text'], ['grade', 'Grade', 'text'],
-                          ['login', 'Compte', 'text'], ['est_actif', 'Statut', 'statut'], ['roles', 'Rôles', 'badges']],
+                          ['login', 'Compte', 'text'], ['roles', 'Rôles', 'badges']],
             'rows' => $rows, 'filters' => ['q' => ['label' => 'Recherche', 'hint' => 'Nom, e-mail ou matricule']],
             'filterValues' => $f, 'total' => $total, 'page' => $page, 'perPage' => self::PAR_PAGE,
             'empty' => 'Aucun enseignant ne correspond à ces critères.',

@@ -14,7 +14,7 @@ return [
     ],
 
     'security' => [
-        'max_login_attempts'  => 5,
+        'max_login_attempts'  => 3,
         'lockout_minutes'     => 15,
         'password_min_length' => 10,
     ],
@@ -22,7 +22,7 @@ return [
     // Envoi des notifications hors application (module 7, suite). Les secrets vont dans les variables d'environnement
     // (production) ou dans app/config/local.php (local, non versionné).
     'notifications' => [
-        'url_application' => getenv('APP_URL') ?: 'http://localhost/emploi_temps/public',   // utilisée dans les liens des messages
+        'url_application' => getenv('APP_URL') ?: 'http://localhost:8000/emploi_temps/public',   // utilisée dans les liens des messages
         'indicatif'       => '237',
         // Canaux par événement (EMAIL, WHATSAPP, SMS). Un canal n'est utilisé que si son bloc ci-dessous est « actif ».
         'canaux' => [
@@ -63,7 +63,7 @@ return [
     // En-tête institutionnel, repris sur les emplois du temps imprimés (modules suivants)
     'institution' => [
         'pays'        => 'République du Cameroun',
-        'devise'      => 'Paix – Travail – Patrie',
+        'devise'      => 'Paix - Travail - Patrie',
         'universite'  => 'Université de Douala',
         'ecole'       => 'École Nationale Supérieure Polytechnique de Douala',
         'sigle'       => 'ENSPD',

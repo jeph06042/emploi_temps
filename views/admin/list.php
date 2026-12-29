@@ -12,6 +12,7 @@ use App\Models\Compte;
 $note         = $note ?? null;
 $filters      = $filters ?? [];
 $filterValues = $filterValues ?? [];
+$icones       = !empty($iconesSeules); // actions en icônes, nom sur une ligne
 
 $pastille = static fn (string $texte, string $ton): string =>
     '<span class="ui-pill ' . (in_array($ton, ['navy', 'green', 'rose', 'gold', 'slate'], true) ? $ton : 'navy') . '">' . e($texte) . '</span>';
@@ -100,18 +101,18 @@ $pages = (int) ceil($total / max(1, $perPage));
           <?php foreach ($rows as $ligne): ?>
             <tr data-filter-row>
               <?php foreach ($columns as $i => $col): ?>
-                <td <?= $i === 0 ? 'class="main"' : '' ?> data-label="<?= e($col[1]) ?>"><?= $cellule($col, $ligne) ?></td>
+                <td <?= $i === 0 ? 'class="main"' : '' ?><?= $i === 0 && $icones ? ' style="white-space:nowrap"' : '' ?> data-label="<?= e($col[1]) ?>"><?= $cellule($col, $ligne) ?></td>
               <?php endforeach; ?>
               <td class="actions">
                 <?php foreach ($ligne['_actions'] ?? [] as $a):
                     $cls = 'ui-icobtn ' . ($tons[$a['tone'] ?? 'navy'] ?? ''); ?>
                   <?php if (($a['method'] ?? 'get') === 'get'): ?>
-                    <a href="<?= e($a['url']) ?>" class="<?= $cls ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= e($a['label']) ?></a>
+                    <a href="<?= e($a['url']) ?>" class="<?= $cls ?>" title="<?= e($a['label']) ?>" aria-label="<?= e($a['label']) ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= $icones ? '' : e($a['label']) ?></a>
                   <?php else: ?>
                     <form method="post" action="<?= e($a['url']) ?>"
                           <?= !empty($a['confirm']) ? 'data-confirm="' . e($a['confirm']) . '" data-confirm-label="' . e($a['confirm_label'] ?? 'Confirmer') . '"' : '' ?>>
                       <?= Csrf::field() ?>
-                      <button type="submit" class="<?= $cls ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= e($a['label']) ?></button>
+                      <button type="submit" class="<?= $cls ?>" title="<?= e($a['label']) ?>" aria-label="<?= e($a['label']) ?>"><i class="fa-solid <?= e($a['icon']) ?>" aria-hidden="true"></i><?= $icones ? '' : e($a['label']) ?></button>
                     </form>
                   <?php endif; ?>
                 <?php endforeach; ?>

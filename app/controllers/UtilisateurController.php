@@ -78,6 +78,7 @@ final class UtilisateurController extends BaseController
         unset($r);
 
         $this->view('admin/list', [
+            'iconesSeules' => true,
             'title' => 'Utilisateurs et rôles',
             'subtitle' => 'Comptes de connexion. L\'administrateur est seul habilité à les créer et à attribuer les rôles.',
             'createUrl' => url('admin/utilisateurs/nouveau'), 'createLabel' => 'Nouveau compte',

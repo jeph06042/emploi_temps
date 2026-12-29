@@ -51,8 +51,8 @@ final class CoursController extends BaseController
             $r['volume_hre'] = $r['volume_hre'] . ' h';
             $r['numero_semestre'] = 'S' . $r['numero_semestre'];
             $r['_actions'] = [
-                ['label' => 'Modifier', 'icon' => 'fa-pen', 'url' => url("admin/cours/$id/modifier"), 'method' => 'get'],
-                ['label' => 'Supprimer', 'icon' => 'fa-trash', 'url' => url("admin/cours/$id/supprimer"), 'method' => 'post', 'tone' => 'rose',
+                ['label' => '', 'icon' => 'fa-pen', 'url' => url("admin/cours/$id/modifier"), 'method' => 'get'],
+                ['label' => '', 'icon' => 'fa-trash', 'url' => url("admin/cours/$id/supprimer"), 'method' => 'post', 'tone' => 'rose',
                  'confirm' => 'Supprimer le cours « ' . $r['code_cours'] . ' » ? Impossible s\'il est déjà programmé.', 'confirm_label' => 'Supprimer'],
             ];
         }
