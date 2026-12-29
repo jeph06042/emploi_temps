@@ -45,6 +45,15 @@ $jourCourant = '';
   <?php endif; ?>
 </section>
 
+<?php if ($rows): ?>
+  <div class="ui-actions" style="justify-content:flex-end;margin-bottom:1rem">
+    <form method="post" action="<?= e(url("$base/tout-supprimer")) ?>" data-confirm="Supprimer toutes vos notifications ?" data-confirm-label="Tout supprimer">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ui-btn ghost"><i class="fa-solid fa-trash" aria-hidden="true"></i> Tout supprimer</button>
+              </form>
+  </div>
+<?php endif; ?>
+
 <?php if (!$rows): ?>
   <div class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i></span><strong>Rien ici</strong><?= $f['etat'] === 'non_lues' ? 'Vous êtes à jour : aucune notification non lue.' : 'Aucune notification pour le moment.' ?></div></div>
 <?php else: ?>
@@ -77,8 +86,7 @@ $jourCourant = '';
             <?php if ($n['est_lue'] && $n['date_lecture']): ?><span class="ui-sep">·</span>lue le <?= e(date('d/m/Y à H:i', strtotime($n['date_lecture']))) ?><?php endif; ?>
           </time>
         </div>
-        <?php if (!empty($n['lien']) || !$n['est_lue']): ?>
-          <div class="ui-notif-act">
+        <div class="ui-notif-act">
             <?php if (!empty($n['lien'])): ?>
               <form method="post" action="<?= e(url("$base/" . (int) $n['id'] . '/ouvrir')) ?>">
                 <?= Csrf::field() ?>
@@ -92,8 +100,12 @@ $jourCourant = '';
                 <button type="submit" class="ui-icobtn green"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>Marquer comme lue</button>
               </form>
             <?php endif; ?>
+            <form method="post" action="<?= e(url("$base/" . (int) $n['id'] . '/supprimer')) ?>">
+              <?= Csrf::field() ?>
+              <input type="hidden" name="etat" value="<?= e($f['etat']) ?>"><input type="hidden" name="page" value="<?= (int) $page ?>">
+              <button type="submit" class="ui-icobtn"><i class="fa-solid fa-trash" aria-hidden="true"></i>Supprimer</button>
+            </form>
           </div>
-        <?php endif; ?>
       </li>
     <?php endforeach; ?>
   </ul>

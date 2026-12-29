@@ -95,7 +95,7 @@ final class EspaceEtudiant
             "SELECT n.id_notification, n.id_emploi, n.type_notif, n.titre,
                     n.message, n.est_lue, n.date_creation, n.date_lecture
              FROM notification n
-             WHERE n.id_utilisateur = ?
+             WHERE n.id_utilisateur = ? AND n.supprimee_le IS NULL
              ORDER BY n.date_creation DESC
              LIMIT $limit",
             [$utilisateur]
@@ -105,7 +105,7 @@ final class EspaceEtudiant
     public static function compterNonLues(int $utilisateur): int
     {
         return (int) Database::val(
-            'SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0',
+            'SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0 AND supprimee_le IS NULL',
             [$utilisateur]
         );
     }

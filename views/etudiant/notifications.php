@@ -16,6 +16,15 @@ $ico = ['PUBLICATION' => ['fa-calendar-check', 'green'], 'MODIFICATION' => ['fa-
   </form>
 <?php endif; ?>
 
+<?php if ($notifications): ?>
+  <div class="ui-actions" style="justify-content:flex-end;margin-bottom:1rem">
+    <form method="post" action="<?= e(url('etudiant/notifications/tout-supprimer')) ?>" data-confirm="Supprimer toutes vos notifications ?" data-confirm-label="Tout supprimer">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ui-btn"><i class="fa-solid fa-trash" aria-hidden="true"></i> Tout supprimer</button>
+              </form>
+  </div>
+<?php endif; ?>
+
 <?php if (!$notifications): ?>
   <section class="ui-card"><div class="ui-void"><span class="ic"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i></span><strong>Aucune notification</strong>Vous n'avez rien reçu pour le moment.</div></section>
 <?php else: ?>
@@ -40,6 +49,12 @@ $ico = ['PUBLICATION' => ['fa-calendar-check', 'green'], 'MODIFICATION' => ['fa-
             </form>
           </div>
         <?php endif; ?>
+        <div class="ui-notif-act">
+          <form method="post" action="<?= e(url('etudiant/notifications/' . (int) $n['id_notification'] . '/supprimer')) ?>">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ui-icobtn"><i class="fa-solid fa-trash" aria-hidden="true"></i> Supprimer</button>
+              </form>
+        </div>
       </li>
     <?php endforeach; ?>
   </ul>

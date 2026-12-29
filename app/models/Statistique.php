@@ -67,7 +67,7 @@ final class Statistique
     public static function etudiant(int $idUtilisateur, int $idPers): array
     {
         return [
-            'non_lues' => self::un('SELECT COUNT(*) FROM notification WHERE id_utilisateur = :u AND est_lue = 0', ['u' => $idUtilisateur]),
+            'non_lues' => self::un('SELECT COUNT(*) FROM notification WHERE id_utilisateur = :u AND est_lue = 0 AND supprimee_le IS NULL', ['u' => $idUtilisateur]),
             // Restriction appliquée dans la requête : seul l'emploi PUBLIE de SA formation, SA filière, SON semestre
             'emploi'   => self::un(
                 "SELECT COUNT(*)

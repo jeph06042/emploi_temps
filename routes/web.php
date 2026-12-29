@@ -148,6 +148,8 @@ return static function (Router $r): void {
         $r->post("/$espace/notifications/toutes-lues",     [NotificationController::class, 'toutesLues'], $o);
         $r->post("/$espace/notifications/{id}/lue",        [NotificationController::class, 'lue'], $o);
         $r->post("/$espace/notifications/{id}/ouvrir",     [NotificationController::class, 'ouvrir'], $o);
+        $r->post("/$espace/notifications/{id}/supprimer",  [NotificationController::class, 'supprimer'], $o);
+        $r->post("/$espace/notifications/tout-supprimer",   [NotificationController::class, 'toutSupprimer'], $o);
     }
     $r->get('/notifications/compteur',                     [NotificationController::class, 'compteur']);
 };

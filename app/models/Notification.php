@@ -20,7 +20,7 @@ final class Notification
 
     private static function filtres(int $idUtilisateur, array $f): array
     {
-        $w = ['id_utilisateur = ?'];
+        $w = ['id_utilisateur = ?', 'supprimee_le IS NULL'];
         $p = [$idUtilisateur];
         if (($f['etat'] ?? '') === 'non_lues') {
             $w[] = 'est_lue = 0';
@@ -36,7 +36,7 @@ final class Notification
 
     public static function nonLues(int $idUtilisateur): int
     {
-        return (int) Database::val('SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0', [$idUtilisateur]);
+        return (int) Database::val('SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0 AND supprimee_le IS NULL', [$idUtilisateur]);
     }
 
     public static function compter(int $idUtilisateur, array $f): int
@@ -77,6 +77,15 @@ final class Notification
         Database::exec('UPDATE notification SET est_lue = 1, date_lecture = NOW() WHERE id_notification = ? AND id_utilisateur = ? AND est_lue = 0', [$id, $idUtilisateur]);
         // Lien interne uniquement (jamais d'URL externe)
         return $row['lien'] !== null && preg_match('#^[A-Za-z0-9_\-/]+(\?[A-Za-z0-9_=&\-]*)?$#', $row['lien']) ? $row['lien'] : '';
+    }
+
+    /** Masque une notification de l'utilisateur ($id), ou toutes les siennes (null). */
+    public static function supprimer(int $idUtilisateur, ?int $id = null): int
+    {
+        $sql = 'UPDATE notification SET supprimee_le = NOW(), est_lue = 1 WHERE id_utilisateur = ? AND supprimee_le IS NULL';
+        return $id === null
+            ? Database::exec($sql, [$idUtilisateur])
+            : Database::exec("$sql AND id_notification = ?", [$idUtilisateur, $id]);
     }
 
     public static function toutesLues(int $idUtilisateur): int

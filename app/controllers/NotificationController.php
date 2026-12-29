@@ -65,6 +65,24 @@ final class NotificationController extends BaseController
         redirect("$espace/notifications" . $this->requeteConservee());
     }
 
+    public function supprimer(array $p): void
+    {
+        $espace = $this->espace($p);
+        if (!Notification::supprimer((int) Auth::id(), (int) $p['id'])) {
+            abort(404);
+        }
+        Session::flash('success', 'Notification supprimée.');
+        redirect("$espace/notifications" . $this->requeteConservee());
+    }
+
+    public function toutSupprimer(array $p): void
+    {
+        $espace = $this->espace($p);
+        $n = Notification::supprimer((int) Auth::id());
+        Session::flash('success', "$n notification(s) supprimée(s).");
+        redirect("$espace/notifications");
+    }
+
     /** Compteur pour la cloche (interrogé par le navigateur) : ne prolonge pas la session. */
     public function compteur(): void
     {
