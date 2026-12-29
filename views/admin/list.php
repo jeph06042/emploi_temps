@@ -53,6 +53,7 @@ $debut = $total > 0 ? ($page - 1) * $perPage + 1 : 0;
 $fin   = min($total, $page * $perPage);
 $pages = (int) ceil($total / max(1, $perPage));
 ?>
+<style>.ui-table td[style*="nowrap"] .ui-pills{flex-wrap:nowrap}</style>
 <section class="ui-bar" style="align-items:flex-start;justify-content:flex-end" data-reveal>
   <?php if (!empty($exportUrl)): ?>
     <a href="<?= e($exportUrl) ?>" class="ui-btn" download><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>Exporter en PDF</a>
@@ -101,7 +102,7 @@ $pages = (int) ceil($total / max(1, $perPage));
           <?php foreach ($rows as $ligne): ?>
             <tr data-filter-row>
               <?php foreach ($columns as $i => $col): ?>
-                <td <?= $i === 0 ? 'class="main"' : '' ?><?= $i === 0 && $icones ? ' style="white-space:nowrap"' : '' ?> data-label="<?= e($col[1]) ?>"><?= $cellule($col, $ligne) ?></td>
+                <td <?= $i === 0 ? 'class="main"' : '' ?><?= ($i === 0 && $icones) || in_array($col[0], $sansRetour ?? [], true) ? ' style="white-space:nowrap"' : '' ?> data-label="<?= e($col[1]) ?>"><?= $cellule($col, $ligne) ?></td>
               <?php endforeach; ?>
               <td class="actions">
                 <?php foreach ($ligne['_actions'] ?? [] as $a):

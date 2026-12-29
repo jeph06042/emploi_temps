@@ -50,19 +50,22 @@ final class CoursController extends BaseController
             $id = (int) $r['id'];
             $r['volume_hre'] = $r['volume_hre'] . ' h';
             $r['numero_semestre'] = 'S' . $r['numero_semestre'];
+            $r['filieres'] = strtr((string) $r['filieres'], ['Génie Logiciel' => 'GLO', 'Génie Réseaux et Télécommunications' => 'GRT']);
+            $r['enseignants'] = str_replace(',', ', ', (string) $r['enseignants']);
             $r['_actions'] = [
-                ['label' => '', 'icon' => 'fa-pen', 'url' => url("admin/cours/$id/modifier"), 'method' => 'get'],
-                ['label' => '', 'icon' => 'fa-trash', 'url' => url("admin/cours/$id/supprimer"), 'method' => 'post', 'tone' => 'rose',
+                ['label' => 'Modifier', 'icon' => 'fa-pen', 'url' => url("admin/cours/$id/modifier"), 'method' => 'get'],
+                ['label' => 'Supprimer', 'icon' => 'fa-trash', 'url' => url("admin/cours/$id/supprimer"), 'method' => 'post', 'tone' => 'rose',
                  'confirm' => 'Supprimer le cours « ' . $r['code_cours'] . ' » ? Impossible s\'il est déjà programmé.', 'confirm_label' => 'Supprimer'],
             ];
         }
         unset($r);
 
         $this->view('admin/list', [
+            'iconesSeules' => true, 'sansRetour' => ['code_cours', 'filieres', 'enseignants'],
             'title' => 'Cours', 'subtitle' => 'Catalogue des cours : volume horaire, semestre, filières concernées et enseignants titulaires.',
             'createUrl' => url('admin/cours/nouveau'), 'createLabel' => 'Nouveau cours',
             'columns' => [['code_cours', 'Code', 'text'], ['libelle_cours', 'Intitulé', 'text'], ['volume_hre', 'Volume', 'text'], ['numero_semestre', 'Sem.', 'text'],
-                          ['filieres', 'Filières', 'badges'], ['enseignants', 'Titulaires', 'badges']],
+                          ['filieres', 'Filières', 'badges'], ['enseignants', 'Titulaires', 'text']],
             'rows' => $rows,
             'filters' => [
                 'q'            => ['label' => 'Recherche', 'hint' => 'Code ou intitulé'],
