@@ -27,9 +27,10 @@ return [
         // Canaux par événement (EMAIL, WHATSAPP, SMS). Un canal n'est utilisé que si son bloc ci-dessous est « actif ».
         'canaux' => [
             'demande_dispo' => ['EMAIL', 'WHATSAPP', 'SMS'],   // responsable -> enseignants
-            'reponse_dispo' => ['EMAIL', 'WHATSAPP'],   // enseignant -> responsable
-            'publication'   => ['EMAIL', 'WHATSAPP'],   // étudiants et enseignants intervenants
+            'reponse_dispo' => ['EMAIL', 'WHATSAPP', 'SMS'],   // enseignant -> responsable
+            'publication'   => ['EMAIL', 'WHATSAPP', 'SMS'],   // étudiants et enseignants intervenants
             'journal'       => ['EMAIL'],               // administrateur (résumé des nouvelles lignes du journal)
+            'rejet'         => ['EMAIL', 'SMS'],              // directeur -> responsable (rejet d\'un emploi du temps)
             'validation' => ['EMAIL', 'SMS'],   // responsable -> directeur (validation des emplois du temps)
         ],
         'journal_max_lignes'      => 50,

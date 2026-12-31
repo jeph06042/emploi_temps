@@ -188,6 +188,15 @@ final class Validation
         if ($modifie && ($v = Database::row('SELECT id_emploi, soumis_par FROM validation_edt WHERE id = ?', [$id]))) {
             Notification::notifier([(int) $v['soumis_par']], 'MODIFICATION', 'Emploi du temps rejeté', 'Motif : ' . $motif,
                 (int) $v['id_emploi'], 'responsable/emplois/' . (int) $v['id_emploi']);
+            try {
+                // SMS payant : message court, motif abrégé (le même texte part par e-mail).
+                Envoi::diffuser('rejet', [(int) $v['soumis_par']], 'Emploi du temps rejeté',
+                    'EDT : votre emploi du temps a été rejeté par le directeur. Motif : ' . mb_strimwidth($motif, 0, 80, '...')
+                        . "\nModifier : " . Envoi::url('responsable/emplois/' . (int) $v['id_emploi']));
+            } catch (\Throwable $e) {
+                // Le rejet est déjà enregistré : une panne d'envoi ne doit pas l'interrompre.
+                error_log('Envoi du rejet : ' . $e->getMessage());
+            }
         }
     }
 
