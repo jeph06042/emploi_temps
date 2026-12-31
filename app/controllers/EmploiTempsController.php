@@ -206,11 +206,6 @@ final class EmploiTempsController extends BaseController
         try {
             Validation::soumettre((int) $e['id'], (int) Auth::id());
             Logger::log('EMPLOI_SOUMISSION', 'emploi_temps', (int) $e['id']);
-            $texte = sprintf('%s – %s : emploi du temps du %s au %s à signer.', $e['libelle_filiere'], $e['libelle_semestre'], date_courte($e['date_debut']), date_courte($e['date_fin']));
-            foreach (Compte::lister(['q' => '', 'statut' => '1', 'role' => 'DIRECTEUR'], 5, 0) as $dir) {
-                Database::exec("INSERT INTO notification (id_utilisateur, id_emploi, type_notif, titre, message, lien) VALUES (?, ?, 'PUBLICATION', 'Emploi du temps à signer', ?, 'directeur/signatures')",
-                    [(int) $dir['id'], (int) $e['id'], $texte]);
-            }
             Session::flash('success', 'Emploi du temps envoyé au directeur.');
         } catch (RegleMetierException $x) {
             Session::flash('error', $x->getMessage());

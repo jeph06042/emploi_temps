@@ -112,13 +112,26 @@ usort($rows, static fn(array $a, array $b): int => (int) $a['id_dispo'] <=> (int
                 <div><h3><?= e($s['titre']) ?></h3><small><?= e($date($s['periode_debut'])) ?> au <?= e($date($s['periode_fin'])) ?><br><?= $fini ? 'Clôturée' : 'Réponse attendue avant le ' . e($date($s['date_limite'])) ?></small></div>
             </div>
             <?php if ($s['repondu']): ?><ol><?php foreach (explode('|', $s['repondu']) as $qui): ?><li><?= e($qui) ?></li><?php endforeach; ?></ol><?php endif; ?>
-            <?php if (!$fini && $s['en_attente']): ?><p class="ed-vide">En attente : <?= e($s['en_attente']) ?></p><?php endif; ?>
+            <?php if (!$fini): ?>
+                <?php foreach (\App\Models\DemandeDisponibilite::enAttente($id) as $a):
+                    $recent = $a['derniere_relance'] && strtotime($a['derniere_relance']) > time() - 3600 * \App\Models\DemandeDisponibilite::HEURES_ENTRE_RELANCES; ?>
+                    <div class="ed-qui non">
+                        <div style="flex:1">
+                            <strong><?= e($a['prenom'] . ' ' . $a['nom']) ?></strong>
+                            <small><?= !$a['id_utilisateur'] ? 'Aucun compte actif' : ($a['derniere_relance'] ? 'Relancé le ' . e(date('d/m à H:i', strtotime($a['derniere_relance']))) : 'En attente') ?></small>
+                        </div>
+                        <form method="post" action="<?= e(url("responsable/disponibilites/$id/relancer/" . (int) $a['id_pers'])) ?>" style="margin:0"><?= Csrf::field() ?>
+                            <button class="ed-btn clair" <?= !$a['id_utilisateur'] || $recent ? 'disabled' : '' ?> aria-label="<?= e('Relancer ' . $a['prenom'] . ' ' . $a['nom']) ?>">Relancer</button>
+                        </form>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
             <div class="ed-act">
                 <a class="ed-btn clair" href="<?= e(url("responsable/disponibilites/$id/pdf")) ?>"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF</a>
                 <?php if (!$fini): ?>
                 <form method="post" action="<?= e(url("responsable/disponibilites/$id/relancer")) ?>"><?= Csrf::field() ?>
                     <input type="date" name="date_limite" class="ed-search" required min="<?= e($auj) ?>" value="<?= e(date('Y-m-d', strtotime('+3 days'))) ?>" aria-label="Nouvelle date limite">
-                    <button class="ed-btn">Relancer</button>
+                    <button class="ed-btn">Relancer tous</button>
                 </form>
                 <?php endif; ?>
             </div>

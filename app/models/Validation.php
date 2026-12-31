@@ -81,6 +81,11 @@ final class Validation
         Notification::notifier($directeurs, 'INFO', 'Emploi du temps à signer',
             sprintf('%s – %s (du %s au %s) attend votre signature.', $e['libelle_filiere'], $e['libelle_semestre'], date_courte($e['date_debut']), date_courte($e['date_fin'])),
             $idEmploi, 'directeur/signatures');
+
+        // E-mail et SMS au directeur (canaux « validation » de app/config/app.php).
+        Envoi::diffuser('validation', $directeurs, 'Emploi du temps à signer',
+            sprintf("Bonjour {prenom},\n\nEmploi du temps %s – %s à signer : %s",
+                $e['libelle_filiere'], $e['libelle_semestre'], Envoi::url('directeur/signatures')));
     }
 
     public static function enAttente(): array

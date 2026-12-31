@@ -117,6 +117,8 @@ return static function (Router $r): void {
 
     $r->get('/responsable/disponibilites',                  [DisponibiliteController::class, 'index'], $resp);
     $r->post('/responsable/disponibilites/demande',         [DisponibiliteController::class, 'demande'], $resp);
+    $r->post('/responsable/disponibilites/{id}/relancer',   [DisponibiliteController::class, 'relancer'], $resp);
+    $r->post('/responsable/disponibilites/{id}/relancer/{pers}', [DisponibiliteController::class, 'relancerEnseignant'], $resp);
     $r->get('/responsable/cours',                           [ConsultationController::class, 'cours'], $resp);
     $r->get('/responsable/salles',                          [ConsultationController::class, 'salles'], $resp);
     $r->get('/responsable/structure',                       [ConsultationController::class, 'structure'], $resp);

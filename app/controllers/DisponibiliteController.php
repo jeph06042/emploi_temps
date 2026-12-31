@@ -41,6 +41,17 @@ final class DisponibiliteController extends BaseController
         redirect('responsable/disponibilites');
     }
 
+    public function relancerEnseignant(array $p): void
+    {
+        try {
+            $nom = DemandeDisponibilite::relancerEnseignant((int) $p['id'], (int) $p['pers'], (int) Auth::id());
+            Session::flash('success', "Rappel envoyé à $nom.");
+        } catch (RegleMetierException $e) {
+            Session::flash('warning', $e->getMessage());
+        }
+        redirect('responsable/disponibilites?onglet=demandes');
+    }
+
     /** PDF classé des réponses reçues pour une demande (reflète les créneaux déclarés au moment du téléchargement). */
     public function pdf(array $p): void
     {

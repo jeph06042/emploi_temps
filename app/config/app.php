@@ -30,6 +30,7 @@ return [
             'reponse_dispo' => ['EMAIL', 'WHATSAPP'],   // enseignant -> responsable
             'publication'   => ['EMAIL', 'WHATSAPP'],   // étudiants et enseignants intervenants
             'journal'       => ['EMAIL'],               // administrateur (résumé des nouvelles lignes du journal)
+            'validation' => ['EMAIL', 'SMS'],   // responsable -> directeur (validation des emplois du temps)
         ],
         'journal_max_lignes'      => 50,
         'journal_exclure_actions' => [],                // ex. ['LOGIN'] pour ne pas être prévenu des connexions

@@ -180,6 +180,78 @@ final class DemandeDisponibilite
         });
     }
 
+    /** Délai minimal entre deux relances du même enseignant pour la même demande. */
+    public const HEURES_ENTRE_RELANCES = 24;
+
+    private static function lienRelance(int $id): string
+    {
+        return 'enseignant/disponibilites?demande=' . $id;
+    }
+
+    /** Enseignants sans réponse, avec la date de leur dernière relance individuelle (ou null). */
+    public static function enAttente(int $id): array
+    {
+        return Database::all(
+            'SELECT p.id_pers, p.prenom, p.nom, u.id_utilisateur,
+                    (SELECT MAX(n.date_creation) FROM notification n
+                     WHERE n.id_utilisateur = u.id_utilisateur AND n.lien = ?) AS derniere_relance
+             FROM demande_dispo_destinataire x
+             JOIN personne p ON p.id_pers = x.id_pers
+             LEFT JOIN utilisateur u ON u.id_pers = p.id_pers AND u.est_actif = 1
+             WHERE x.id_demande = ? AND x.date_reponse IS NULL
+             ORDER BY p.nom, p.prenom',
+            [self::lienRelance($id), $id]
+        );
+    }
+
+    /**
+     * Relance un seul enseignant sans réponse (cloche + canaux externes). La date limite de la demande,
+     * commune à tous les destinataires, n'est pas modifiée. Retourne le nom de l'enseignant.
+     */
+    public static function relancerEnseignant(int $id, int $idPers, int $idResponsable): string
+    {
+        return Database::transaction(function () use ($id, $idPers, $idResponsable): string {
+            $d = self::trouver($id) ?? throw new RegleMetierException('Demande introuvable.');
+            if ($d['cloturee_le'] !== null || $d['periode_fin'] < date('Y-m-d')) {
+                throw new RegleMetierException('Cette demande est clôturée.');
+            }
+            // Verrou sur le destinataire : un double clic ne doit pas envoyer deux messages.
+            $x = Database::row('SELECT date_reponse FROM demande_dispo_destinataire WHERE id_demande = ? AND id_pers = ? FOR UPDATE', [$id, $idPers])
+                ?? throw new RegleMetierException('Cet enseignant n\'est pas destinataire de la demande.');
+            if ($x['date_reponse'] !== null) {
+                throw new RegleMetierException('Cet enseignant a déjà répondu.');
+            }
+            $p = Database::row(
+                'SELECT p.prenom, p.nom, u.id_utilisateur FROM personne p
+                 JOIN utilisateur u ON u.id_pers = p.id_pers AND u.est_actif = 1 WHERE p.id_pers = ?',
+                [$idPers]
+            ) ?? throw new RegleMetierException('Cet enseignant n\'a pas de compte actif.');
+            $uid  = (int) $p['id_utilisateur'];
+            $lien = self::lienRelance($id);
+            if (Database::val(
+                'SELECT 1 FROM notification WHERE id_utilisateur = ? AND lien = ?
+                 AND date_creation > NOW() - INTERVAL ' . self::HEURES_ENTRE_RELANCES . ' HOUR LIMIT 1 FOR UPDATE',
+                [$uid, $lien]
+            )) {
+                throw new RegleMetierException('Cet enseignant a déjà été relancé il y a moins de ' . self::HEURES_ENTRE_RELANCES . ' heures.');
+            }
+
+            $titre   = mb_substr('Rappel : ' . $d['titre'], 0, 150);
+            $periode = self::d($d['periode_debut']) . ' au ' . self::d($d['periode_fin']);
+            $delai   = $d['date_limite'] < date('Y-m-d')
+                ? 'La date limite du ' . self::d($d['date_limite']) . ' est dépassée : merci de répondre au plus vite.'
+                : 'Merci de répondre avant le ' . self::d($d['date_limite']) . '.';
+            Notification::notifier([$uid], 'DEMANDE_DISPO', $titre,
+                "Nous attendons vos disponibilités (période du $periode). $delai", null, $lien);
+            Envoi::diffuser('demande_dispo', [$uid], $titre,
+                "Bonjour {prenom},\n\nNous attendons toujours vos disponibilités pour la période du $periode.\n$delai\n\nDéclarez-les ici : "
+                . Envoi::url('enseignant/disponibilites') . "\n\n— EDT Universitaire");
+            self::journal($idResponsable, 'DEMANDE_DISPO_RELANCE_ENS', $id, ['titre' => $d['titre'], 'id_pers' => $idPers]);
+
+            return $p['prenom'] . ' ' . $p['nom'];
+        });
+    }
+
     /**
      * Lance une demande : enregistrement, notification dans l'application, mise en file des e-mails et messages WhatsApp.
      * @param int[] $idsPers enseignants choisis

@@ -68,13 +68,13 @@ final class EspaceEnseignantController extends BaseController
     {
         $this->view('enseignant/disponibilites', [
             'title'=>'Mes disponibilités', 'dispos'=>EspaceEnseignant::disponibilites($this->pers()),
-            'jours'=>['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE']
+            'jours'=>['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI']
         ], 'enseignant');
     }
 
     public function ajouterDisponibilite(): void
     {
-        $jours=['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'];
+        $jours=['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'];
         // Trois plages seulement : les heures sont fixées côté serveur (aucune dépendance au navigateur)
         $plages=['MATIN'=>['07:30','11:30'],'APRES_MIDI'=>['12:00','16:00'],'JOURNEE'=>['07:30','16:00']];
         $plage=$this->input('plage');
