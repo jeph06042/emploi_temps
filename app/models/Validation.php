@@ -84,7 +84,7 @@ final class Validation
 
         // E-mail et SMS au directeur (canaux « validation » de app/config/app.php).
         Envoi::diffuser('validation', $directeurs, 'Emploi du temps à signer',
-            sprintf("Bonjour {prenom},\n\nEmploi du temps %s – %s à signer : %s",
+            sprintf("Bonjour M. le Directeur,\n\nVous avez un emploi du temps %s – %s en attente de la signature : %s",
                 $e['libelle_filiere'], $e['libelle_semestre'], Envoi::url('directeur/signatures')));
     }
 
