@@ -50,9 +50,11 @@ final class ConsultationController extends BaseController
         foreach ($rows as &$r) {
             $r['volume_hre'] .= ' h';
             $r['numero_semestre'] = 'S' . $r['numero_semestre'];
+            $r['filieres'] = strtr((string) $r['filieres'], ['Génie Logiciel' => 'GLO', 'Génie Réseaux et Télécommunications' => 'GRT']);
         }
         unset($r);
         $this->view('admin/list', [
+            'sansRetour' => ['code_cours', 'filieres'],
             'title' => 'Cours', 'subtitle' => 'Catalogue des cours disponibles pour la programmation (modifiable par l\'administrateur).',
             'createUrl' => null, 'createLabel' => '',
             'columns' => [['code_cours', 'Code', 'text'], ['libelle_cours', 'Intitulé', 'text'], ['volume_hre', 'Volume', 'text'], ['numero_semestre', 'Sem.', 'text'],

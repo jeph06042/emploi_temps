@@ -51,6 +51,10 @@ final class EmploiTempsController extends BaseController
         $rows  = Emploi::lister($f, self::PAR_PAGE, Pagination::decalage($page, self::PAR_PAGE));
 
         foreach ($rows as &$r) {
+            // Affichage compact : une information par ligne
+            $r['libelle_filiere'] = strtr((string) $r['libelle_filiere'], ['Génie Logiciel' => 'GLO', 'Génie Réseaux et Télécommunications' => 'GRT']);
+            $r['semestre'] = str_replace('Semestre ', 'S', (string) $r['semestre']);
+            $r['periode'] = preg_replace(['#/20(\d\d)#', '# au #'], ['/$1', ' – '], (string) $r['periode']);
             $id = (int) $r['id'];
             $r['_actions'] = [
                 ['label' => 'Ouvrir', 'icon' => 'fa-folder-open', 'url' => url("responsable/emplois/$id"), 'method' => 'get'],
@@ -71,6 +75,7 @@ final class EmploiTempsController extends BaseController
 
         $this->view('admin/list', [
             'title' => 'Emplois du temps',
+            'sansRetour' => ['libelle_filiere', 'libelle_formation', 'semestre', 'periode', 'date_publication'],
             'subtitle' => 'Un emploi du temps est propre à une formation, une filière et un semestre. Il reste invisible des étudiants tant qu\'il est en brouillon.',
             'createUrl' => url('responsable/emplois/nouveau'), 'createLabel' => 'Nouvel emploi du temps',
             'columns' => [['libelle_filiere', 'Filière', 'text'], ['libelle_formation', 'Formation', 'text'], ['semestre', 'Semestre', 'text'], ['periode', 'Période', 'text'],

@@ -144,7 +144,7 @@
   .ui-vide { padding: 2rem 1rem; text-align: center; color: var(--ui-muted); font-size: .92rem; }
 
   /* ===== Actions rapides ===== */
-  .ui-actions-grid { display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; }
+  .ui-actions-grid { display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; margin-bottom: 1.5rem; }
   @media (min-width: 720px) { .ui-actions-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .ui-action { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border-radius: 1rem; text-decoration: none; border: 1px solid var(--ui-line); background: #fff; color: var(--ui-ink); transition: transform .25s, box-shadow .25s; box-shadow: 0 12px 28px -18px rgba(15, 23, 42, .25); }
   .ui-action:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -18px rgba(15, 23, 42, .35); }
