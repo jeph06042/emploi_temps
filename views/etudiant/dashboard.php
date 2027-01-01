@@ -21,12 +21,7 @@ try {
         [$profil['id_formation'], $profil['id_filiere'], $profil['niveau']]
     ) ?: null;
 
-    $seances ??= \App\Config\Database::all(
-        "SELECT s.id_seance, c.code_cours, s.date_seance FROM seance s
-         JOIN cours c ON c.id_cours = s.id_cours JOIN emploi_temps e ON e.id_emploi = s.id_emploi
-         WHERE e.id_emploi = ?",
-        [$emploi['id_emploi'] ?? 0]
-    );
+    $seances ??= \App\Models\EspaceEtudiant::seances((int) \App\Helpers\Auth::persId());
 
     $notifications ??= \App\Config\Database::all(
         'SELECT id_notification, titre, message, lien, est_lue, date_creation FROM notification WHERE id_utilisateur = ? AND supprimee_le IS NULL ORDER BY date_creation DESC LIMIT 5',
@@ -45,7 +40,79 @@ $notifications = is_array($notifications) ? $notifications : [];
 $h          = (int) date('G');
 $salut      = ($h < 5 || $h >= 18) ? 'Bonsoir' : 'Bonjour';
 $nbCours    = count($seances ? array_unique(array_column($seances, 'code_cours')) : []);
+
+// Nom court et lisible d'un cours : « Théorie des champs » => « Théor. Champs »
+$abrege = static function (string $nom): string {
+    $vides = ['de','des','du','d','la','le','les','l','et','à','a','au','aux','en','un','une','pour','sur','dans','général','généraux','générale','générales','introduction'];
+    $mots  = [];
+    foreach (preg_split("/[\s'’\-,():]+/u", $nom, -1, PREG_SPLIT_NO_EMPTY) as $m) {
+        if (!in_array(mb_strtolower($m), $vides, true)) {
+            $m = mb_strtoupper(mb_substr($m, 0, 1)) . mb_substr($m, 1);
+            $mots[] = $m;
+        }
+    }
+    if (count($mots) > 1) {
+        $mots = array_map(static fn (string $m): string => mb_strlen($m) > 7 ? mb_substr($m, 0, 5) . '.' : $m, array_slice($mots, 0, 3));
+    }
+    return $mots ? implode(' ', $mots) : $nom;
+};
+
+$jours     = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam'];
+$creneaux  = [['07:30', '11:30'], ['12:00', '16:00']];
+$semaine   = [];   // [jour][créneau] => séances
+$prochaine = null;
+$maintenant = new DateTimeImmutable();
+
+foreach ($seances as $s) {
+    if (!isset($s['heure_debut'], $s['heure_fin'], $emploi['date_debut'], $emploi['date_fin'])) {
+        continue;
+    }
+    // La séance se répète chaque semaine : seul le JOUR de date_seance compte.
+    $jour = (int) date('N', strtotime($s['date_seance']));
+    foreach ($creneaux as $i => [$d, $f]) {
+        if (substr($s['heure_debut'], 0, 5) < $f && substr($s['heure_fin'], 0, 5) > $d) {
+            $semaine[$jour][$i][] = $s;
+        }
+    }
+    $depart = max($maintenant->setTime(0, 0), new DateTimeImmutable($emploi['date_debut']));
+    $date   = $depart->modify('+' . (($jour - (int) $depart->format('N') + 7) % 7) . ' days');
+    if (new DateTimeImmutable($date->format('Y-m-d') . ' ' . $s['heure_fin']) <= $maintenant) {
+        $date = $date->modify('+7 days');
+    }
+    $quand = $date->format('Y-m-d') . ' ' . $s['heure_debut'];
+    if ($date->format('Y-m-d') <= $emploi['date_fin'] && (!$prochaine || $quand < $prochaine['quand'])) {
+        $prochaine = $s + ['quand' => $quand];
+    }
+}
 ?>
+<style>
+  .ed-grid { display: grid; gap: 1.25rem; margin-bottom: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+  .ed-grid .ui-card { margin: 0; }
+  .ed-side { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+  .ed-week { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); }
+  .ed-day { display: grid; gap: .5rem; grid-template-columns: 2.5rem repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .ed-day > b { align-self: center; color: var(--ui-ink); font-size: .85rem; }
+  .ed-slot { min-height: 4.2rem; min-width: 0; padding: .45rem .55rem; border: 1px dashed var(--ui-line); border-radius: .7rem; font-size: .75rem; color: var(--ui-muted); overflow-wrap: anywhere; }
+  .ed-slot small { display: block; font-size: .68rem; }
+  .ed-slot strong { display: block; font-size: .82rem; }
+  .ed-slot.cours { border: 0; background: #16285a; color: #fff; }
+  .ed-slot.cours strong { color: #facc15; }
+  .ed-slot.dispo { border: 1px solid #10b981; background: rgba(16, 185, 129, .12); }
+  .ed-slot.indispo { border: 1px solid #f43f5e; background: rgba(244, 63, 94, .1); }
+  .ed-next strong { display: block; color: var(--ui-ink); font-size: 1.05rem; }
+  .ed-next p, .ed-list p { margin: .25rem 0 0; color: var(--ui-muted); font-size: .88rem; }
+  .ed-list { list-style: none; margin: 0; padding: 0; }
+  .ed-list li { padding: .6rem 0; border-top: 1px solid var(--ui-line); color: var(--ui-ink); font-size: .9rem; overflow-wrap: anywhere; }
+  .ed-list li.new { font-weight: 800; }
+  @media (max-width: 1199px) { .ed-side { order: -1; } }
+  @media (min-width: 700px) {
+    .ed-week { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .ed-day { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr 1fr; }
+    .ed-day > b { text-align: center; }
+  }
+  @media (min-width: 700px) and (max-width: 1199px) { .ed-side { grid-template-columns: minmax(0, 1fr); } }
+  @media (min-width: 1200px) { .ed-grid { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); } }
+</style>
 <section class="ui-hero" data-reveal>
   <div class="ui-hero-row">
     <div>
@@ -73,7 +140,40 @@ $nbCours    = count($seances ? array_unique(array_column($seances, 'code_cours')
   </a>
 </div>
 
-<section class="ui-card" data-reveal style="--i:2">
+<div class="ed-grid" data-reveal style="--i:2">
+  <section class="ui-card">
+    <div class="ui-head"><div><h3 class="ui-title">Ma semaine</h3></div><a class="ui-link" href="<?= e(url('etudiant/emploi')) ?>">Détails</a></div>
+    <div class="ed-week">
+      <?php foreach ($jours as $num => $nom): ?>
+        <div class="ed-day">
+          <b><?= e($nom) ?></b>
+          <?php foreach ($creneaux as $i => [$d, $f]): $cours = $semaine[$num][$i] ?? []; ?>
+            <div class="ed-slot <?= $cours ? 'cours' : '' ?>">
+              <small><?= e(str_replace(':', 'H', $d)) ?></small>
+              <?php foreach ($cours as $c): ?><strong title="<?= e($c['libelle_cours']) ?>"><?= e($abrege($c['libelle_cours'])) ?></strong><?= e($c['libelle_salle']) ?><?php endforeach; ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <div class="ed-side">
+    <section class="ui-card ed-next">
+      <div class="ui-head"><div><h3 class="ui-title">Prochaine séance</h3></div></div>
+      <?php if ($prochaine): ?>
+        <strong><?= e($prochaine['libelle_cours']) ?></strong>
+        <p><?= e(date('d/m/Y', strtotime($prochaine['quand']))) ?> à <?= e(date('H\Hi', strtotime($prochaine['quand']))) ?></p>
+        <p><?= e($prochaine['libelle_salle']) ?></p>
+        <p><?= e($prochaine['enseignants'] ?? '') ?></p>
+      <?php else: ?>
+        <p>Aucune séance à venir.</p>
+      <?php endif; ?>
+    </section>
+  </div>
+</div>
+
+<section class="ui-card" data-reveal style="--i:3">
   <div class="ui-head">
     <span class="ui-badge gold"><i class="fa-regular fa-bell" aria-hidden="true"></i></span>
     <div><h3 class="ui-title">Dernières notifications</h3></div>

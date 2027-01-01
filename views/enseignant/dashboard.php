@@ -25,6 +25,22 @@ $notifs = \App\Config\Database::all(
     [(int) \App\Helpers\Auth::id()]
 );
 
+// Nom court et lisible d'un cours : « Théorie des champs » => « Théor. Champs »
+$abrege = static function (string $nom): string {
+    $vides = ['de','des','du','d','la','le','les','l','et','à','a','au','aux','en','un','une','pour','sur','dans','général','généraux','générale','générales','introduction'];
+    $mots  = [];
+    foreach (preg_split("/[\s'’\-,():]+/u", $nom, -1, PREG_SPLIT_NO_EMPTY) as $m) {
+        if (!in_array(mb_strtolower($m), $vides, true)) {
+            $m = mb_strtoupper(mb_substr($m, 0, 1)) . mb_substr($m, 1);
+            $mots[] = $m;
+        }
+    }
+    if (count($mots) > 1) {
+        $mots = array_map(static fn (string $m): string => mb_strlen($m) > 7 ? mb_substr($m, 0, 5) . '.' : $m, array_slice($mots, 0, 3));
+    }
+    return $mots ? implode(' ', $mots) : $nom;
+};
+
 $jours    = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam'];
 $creneaux = [['07:30', '11:30'], ['12:00', '16:00']];
 $semaine  = [];   // [jour][créneau] => séances
@@ -144,7 +160,7 @@ $stats['seances'] = count($seances);
             <div class="ed-slot <?= $classe ?>">
               <small><?= e(str_replace(':', 'H', $d)) ?></small>
               <?php if ($cours): ?>
-                <?php foreach ($cours as $c): ?><strong><?= e($c['code_cours']) ?></strong><?= e($c['libelle_salle']) ?><?php endforeach; ?>
+                <?php foreach ($cours as $c): ?><strong title="<?= e($c['libelle_cours']) ?>"><?= e($abrege($c['libelle_cours'])) ?></strong><?= e($c['libelle_salle']) ?><?php endforeach; ?>
               <?php elseif ($dispo): ?>
                 <?= $dispo === 'DISPONIBLE' ? 'Disponible' : 'Indisponible' ?>
               <?php endif; ?>
@@ -159,7 +175,7 @@ $stats['seances'] = count($seances);
     <section class="ui-card ed-next">
       <div class="ui-head"><div><h3 class="ui-title">Prochaine séance</h3></div></div>
       <?php if ($prochaine): ?>
-        <strong><?= e($prochaine['code_cours'] . ' · ' . $prochaine['libelle_cours']) ?></strong>
+        <strong><?= e($prochaine['libelle_cours']) ?></strong>
         <p><?= e(date('d/m/Y', strtotime($prochaine['quand']))) ?> à <?= e(date('H\Hi', strtotime($prochaine['quand']))) ?></p>
         <p><?= e($prochaine['libelle_salle']) ?> · <?= e($prochaine['libelle_filiere']) ?></p>
       <?php else: ?>
