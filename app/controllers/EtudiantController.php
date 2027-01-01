@@ -32,8 +32,8 @@ final class EtudiantController extends BaseController
             'matricule'       => ['label' => 'Matricule', 'max' => 30, 'hint' => 'Facultatif, unique.'],
             'id_formation'    => ['label' => 'Formation', 'type' => 'select', 'required' => true, 'options' => self::OPT_FORMATIONS, 'section' => 'Parcours'],
             'id_filiere'      => ['label' => 'Filière', 'type' => 'select', 'required' => true, 'options' => self::OPT_FILIERES, 'hint' => 'Doit appartenir à la formation choisie.'],
-            'numero_semestre' => ['label' => 'Semestre en cours (rang)', 'type' => 'number', 'required' => true, 'min' => 1, 'max' => 12,
-                                  'hint' => 'Détermine l\'emploi du temps visible : formation + filière + semestre.'],
+            'niveau'          => ['label' => 'Niveau', 'type' => 'number', 'required' => true, 'min' => 1, 'max' => 6,
+                                  'hint' => 'Donne accès aux deux semestres du niveau (ex. niveau 3 : S5 et S6).'],
         ];
         if ($compte === null) {
             $c['creer_compte'] = ['label' => 'Créer un compte de connexion', 'type' => 'checkbox', 'section' => 'Compte d\'accès', 'full' => true,
@@ -48,7 +48,7 @@ final class EtudiantController extends BaseController
     public function index(): void
     {
         $f = ['q' => trim((string) ($_GET['q'] ?? ''))];
-        foreach (['id_formation', 'id_filiere', 'numero_semestre'] as $k) {
+        foreach (['id_formation', 'id_filiere', 'niveau'] as $k) {
             $f[$k] = ctype_digit((string) ($_GET[$k] ?? '')) ? (string) $_GET[$k] : '';
         }
         $page  = Pagination::page();
@@ -57,7 +57,7 @@ final class EtudiantController extends BaseController
 
         foreach ($rows as &$r) {
             $id = (int) $r['id'];
-            $r['numero_semestre'] = 'S' . $r['numero_semestre'];
+            $r['niveau'] = 'N' . $r['niveau'];
             $r['est_actif'] = $r['login'] === null ? null : $r['est_actif'];
             $r['_actions'] = [
                 ['label' => 'Modifier', 'icon' => 'fa-pen', 'url' => url("admin/etudiants/$id/modifier"), 'method' => 'get'],
@@ -69,11 +69,11 @@ final class EtudiantController extends BaseController
 
         $this->view('admin/list', [
             'iconesSeules' => true,
-            'title' => 'Étudiants', 'subtitle' => 'Inscription administrative : formation, filière et semestre déterminent l\'emploi du temps visible.',
+            'title' => 'Étudiants', 'subtitle' => 'Inscription administrative : formation, filière et niveau déterminent l\'emploi du temps visible.',
             'exportUrl' => url('admin/etudiants/export-pdf') . '?' . http_build_query(array_filter($f)),
             'createUrl' => url('admin/etudiants/nouveau'), 'createLabel' => 'Nouvel étudiant',
             'columns' => [['matricule', 'Matricule', 'text'], ['nom', 'Nom', 'text'], ['libelle_formation', 'Formation', 'text'], ['libelle_filiere', 'Filière', 'text'],
-                          ['numero_semestre', 'Semestre', 'text'], ['login', 'Compte', 'text']],
+                          ['niveau', 'Niveau', 'text'], ['login', 'Compte', 'text']],
             'rows' => $rows,
             'filters' => [
                 'q'            => ['label' => 'Recherche', 'hint' => 'Nom, e-mail ou matricule'],
@@ -129,9 +129,11 @@ final class EtudiantController extends BaseController
             && !Personne::filiereDansFormation((int) $d['id_formation'], (int) $d['id_filiere'])) {
             $err['id_filiere'] = 'Cette filière n\'est pas rattachée à la formation choisie.';
         }
-        if (empty($err['id_formation']) && empty($err['numero_semestre']) && $d['id_formation'] && $d['numero_semestre']
-            && $d['numero_semestre'] > Personne::semestresDeFormation((int) $d['id_formation'])) {
-            $err['numero_semestre'] = 'Cette formation ne compte que ' . Personne::semestresDeFormation((int) $d['id_formation']) . ' semestres.';
+        if (empty($err['id_formation']) && empty($err['niveau']) && $d['id_formation'] && $d['niveau']) {
+            $max = (int) ceil(Personne::semestresDeFormation((int) $d['id_formation']) / 2);
+            if ($d['niveau'] > $max) {
+                $err['niveau'] = 'Cette formation ne compte que ' . $max . ' niveaux.';
+            }
         }
         if ($creer && !isset($err['login'])) {
             if (empty($d['login'])) {
@@ -184,7 +186,7 @@ final class EtudiantController extends BaseController
         } catch (PDOException $e) {
             $this->retour($chemin, [], DbError::message($e, 'cet étudiant'));
         }
-        Logger::log('ETUDIANT_MODIFICATION', 'etudiant', $id, ['formation' => $d['id_formation'], 'filiere' => $d['id_filiere'], 'semestre' => $d['numero_semestre']]);
+        Logger::log('ETUDIANT_MODIFICATION', 'etudiant', $id, ['formation' => $d['id_formation'], 'filiere' => $d['id_filiere'], 'niveau' => $d['niveau']]);
 
         if ($creer) {
             $mdp = Password::temporaire();

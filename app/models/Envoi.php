@@ -78,7 +78,7 @@ final class Envoi
 
         $etudiants = array_column(Database::all(
             'SELECT u.id_utilisateur FROM etudiant et JOIN utilisateur u ON u.id_pers = et.id_pers AND u.est_actif = 1
-             WHERE et.id_formation = ? AND et.id_filiere = ? AND et.numero_semestre = ?',
+             WHERE et.id_formation = ? AND et.id_filiere = ? AND et.niveau = CEIL(? / 2)',
             [$e['id_formation'], $e['id_filiere'], $e['numero']]
         ), 'id_utilisateur');
         $intervenants = array_column(Database::all(

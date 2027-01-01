@@ -5,26 +5,27 @@
 try {
     $idUtil = (int) \App\Helpers\Auth::id();
     $profil ??= \App\Config\Database::row(
-        'SELECT p.prenom, p.nom, fo.libelle_formation, fi.libelle_filiere, et.numero_semestre, et.id_formation, et.id_filiere
+        'SELECT p.prenom, p.nom, fo.libelle_formation, fi.libelle_filiere, et.niveau, et.id_formation, et.id_filiere
          FROM utilisateur u JOIN etudiant et ON et.id_pers = u.id_pers JOIN personne p ON p.id_pers = et.id_pers
          JOIN formation fo ON fo.id_formation = et.id_formation JOIN filiere fi ON fi.id_filiere = et.id_filiere
          WHERE u.id_utilisateur = ?',
         [$idUtil]
     );
     $profil = is_array($profil) ? $profil : [];
-    $profil += ['prenom' => '', 'nom' => '', 'libelle_formation' => '', 'libelle_filiere' => '', 'numero_semestre' => 0, 'id_formation' => 0, 'id_filiere' => 0];
+    $profil += ['prenom' => '', 'nom' => '', 'libelle_formation' => '', 'libelle_filiere' => '', 'niveau' => 0, 'id_formation' => 0, 'id_filiere' => 0];
 
     $emploi ??= \App\Config\Database::row(
         "SELECT e.id_emploi, e.date_debut, e.date_fin FROM emploi_temps e JOIN semestre sm ON sm.id_semestre = e.id_semestre
-         WHERE e.id_formation = ? AND e.id_filiere = ? AND sm.numero = ? AND e.statut = 'PUBLIE' ORDER BY e.date_publication DESC LIMIT 1",
-        [$profil['id_formation'], $profil['id_filiere'], $profil['numero_semestre']]
+         JOIN annee_acad a ON a.id_annee = sm.id_annee AND a.est_courante = 1
+         WHERE e.id_formation = ? AND e.id_filiere = ? AND CEIL(sm.numero / 2) = ? AND e.statut = 'PUBLIE' ORDER BY sm.numero DESC, e.date_publication DESC LIMIT 1",
+        [$profil['id_formation'], $profil['id_filiere'], $profil['niveau']]
     ) ?: null;
 
     $seances ??= \App\Config\Database::all(
         "SELECT s.id_seance, c.code_cours, s.date_seance FROM seance s
-         JOIN cours c ON c.id_cours = s.id_cours JOIN emploi_temps e ON e.id_emploi = s.id_emploi JOIN semestre sm ON sm.id_semestre = e.id_semestre
-         WHERE e.id_formation = ? AND e.id_filiere = ? AND sm.numero = ? AND e.statut = 'PUBLIE'",
-        [$profil['id_formation'], $profil['id_filiere'], $profil['numero_semestre']]
+         JOIN cours c ON c.id_cours = s.id_cours JOIN emploi_temps e ON e.id_emploi = s.id_emploi
+         WHERE e.id_emploi = ?",
+        [$emploi['id_emploi'] ?? 0]
     );
 
     $notifications ??= \App\Config\Database::all(
@@ -33,7 +34,7 @@ try {
     );
     $nonLues ??= (int) \App\Config\Database::val('SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0', [$idUtil]);
 } catch (\Throwable $e) {
-    $profil ??= ['prenom' => '', 'nom' => '', 'libelle_formation' => '', 'libelle_filiere' => '', 'numero_semestre' => 0];
+    $profil ??= ['prenom' => '', 'nom' => '', 'libelle_formation' => '', 'libelle_filiere' => '', 'niveau' => 0];
     $emploi ??= null;
     $seances ??= [];
     $notifications ??= [];
@@ -53,7 +54,7 @@ $nbCours    = count($seances ? array_unique(array_column($seances, 'code_cours')
       <div class="ui-chips">
         <span class="ui-chip"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><?= e($profil['libelle_formation']) ?></span>
         <span class="ui-chip"><i class="fa-solid fa-sitemap" aria-hidden="true"></i><?= e($profil['libelle_filiere']) ?></span>
-        <span class="ui-chip"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Semestre <?= (int) $profil['numero_semestre'] ?></span>
+        <span class="ui-chip"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Niveau <?= (int) $profil['niveau'] ?></span>
       </div>
     </div>
     <div class="ui-hero-clock"><strong data-clock><?= e(date('H:i')) ?></strong><span><?= e(date_fr()) ?></span></div>

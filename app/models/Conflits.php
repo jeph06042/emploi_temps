@@ -273,7 +273,7 @@ final class Conflits
     {
         $cle = $emploi['id_formation'] . '-' . $emploi['numero'] . '-' . $idCours;
         return self::$cache['eff'][$cle] ??= (int) Database::val(
-            'SELECT COUNT(*) FROM etudiant WHERE id_formation = ? AND numero_semestre = ? AND id_filiere IN (SELECT id_filiere FROM cours_filiere WHERE id_cours = ?)',
+            'SELECT COUNT(*) FROM etudiant WHERE id_formation = ? AND niveau = CEIL(? / 2) AND id_filiere IN (SELECT id_filiere FROM cours_filiere WHERE id_cours = ?)',
             [$emploi['id_formation'], $emploi['numero'], $idCours]
         );
     }

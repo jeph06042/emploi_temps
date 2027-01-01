@@ -70,9 +70,9 @@ final class Statistique
             'non_lues' => self::un('SELECT COUNT(*) FROM notification WHERE id_utilisateur = :u AND est_lue = 0 AND supprimee_le IS NULL', ['u' => $idUtilisateur]),
             // Restriction appliquée dans la requête : seul l'emploi PUBLIE de SA formation, SA filière, SON semestre
             'emploi'   => self::un(
-                "SELECT COUNT(*)
+                "SELECT COUNT(*) > 0
                  FROM etudiant et
-                 JOIN semestre sm       ON sm.numero = et.numero_semestre
+                 JOIN semestre sm       ON CEIL(sm.numero / 2) = et.niveau
                  JOIN annee_acad a      ON a.id_annee = sm.id_annee AND a.est_courante = 1
                  JOIN emploi_temps e    ON e.id_formation = et.id_formation AND e.id_filiere = et.id_filiere
                                        AND e.id_semestre = sm.id_semestre AND e.statut = 'PUBLIE'

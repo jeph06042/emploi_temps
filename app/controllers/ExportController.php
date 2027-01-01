@@ -37,14 +37,14 @@ final class ExportController extends BaseController
     public function etudiants(): void
     {
         $f = ['q' => trim((string) ($_GET['q'] ?? ''))];
-        foreach (['id_formation', 'id_filiere', 'numero_semestre'] as $k) {
+        foreach (['id_formation', 'id_filiere', 'niveau'] as $k) {
             $f[$k] = ctype_digit((string) ($_GET[$k] ?? '')) ? (string) $_GET[$k] : '';
         }
 
-        // Une section par formation / filière / semestre, chacune numérotée à partir de 1.
+        // Une section par formation / filière / niveau, chacune numérotée à partir de 1.
         $groupes = [];
         foreach (Personne::lister('etudiant', $f, self::MAX, 0) as $r) {
-            $groupes[$r['libelle_formation'] . ' – ' . $r['libelle_filiere'] . ' – Semestre ' . $r['numero_semestre']][] = $r;
+            $groupes[$r['libelle_formation'] . ' – ' . $r['libelle_filiere'] . ' – Niveau ' . $r['niveau']][] = $r;
         }
         ksort($groupes, SORT_NATURAL);
 

@@ -11,7 +11,7 @@ final class EspaceEtudiant
     public static function profil(int $pers): ?array
     {
         return Database::all(
-            "SELECT et.id_pers, et.id_formation, et.id_filiere, et.numero_semestre,
+            "SELECT et.id_pers, et.id_formation, et.id_filiere, et.niveau,
                     p.nom, p.prenom, p.matricule, fo.libelle_formation, fi.libelle_filiere
              FROM etudiant et
              JOIN personne p ON p.id_pers = et.id_pers
@@ -33,18 +33,23 @@ final class EspaceEtudiant
                                   AND em.id_filiere = et.id_filiere
                                   AND em.statut = 'PUBLIE'
              JOIN semestre sm ON sm.id_semestre = em.id_semestre
-                              AND sm.numero = et.numero_semestre
-             JOIN annee_acad aa ON aa.id_annee = sm.id_annee
+                              AND CEIL(sm.numero / 2) = et.niveau
+             JOIN annee_acad aa ON aa.id_annee = sm.id_annee AND aa.est_courante = 1
              JOIN formation fo ON fo.id_formation = em.id_formation
              JOIN filiere fi ON fi.id_filiere = em.id_filiere
              WHERE et.id_pers = ?
-             ORDER BY em.date_publication DESC LIMIT 1",
+             ORDER BY sm.numero DESC, em.date_publication DESC LIMIT 1",
             [$pers]
         )[0] ?? null;
     }
 
     public static function seances(int $pers): array
     {
+        // Uniquement les séances de l'emploi affiché : pas de mélange entre les deux semestres
+        $emploi = self::emploi($pers);
+        if ($emploi === null) {
+            return [];
+        }
         return Database::all(
             "SELECT s.id_seance, s.date_seance, s.heure_debut, s.heure_fin,
                     s.type_seance, s.libelle_seance, c.code_cours, c.libelle_cours,
@@ -59,13 +64,14 @@ final class EspaceEtudiant
                                   AND em.id_filiere = et.id_filiere
                                   AND em.statut = 'PUBLIE'
              JOIN semestre sm ON sm.id_semestre = em.id_semestre
-                              AND sm.numero = et.numero_semestre
+                              AND CEIL(sm.numero / 2) = et.niveau
+             JOIN annee_acad aa ON aa.id_annee = sm.id_annee AND aa.est_courante = 1
              JOIN seance s ON s.id_emploi = em.id_emploi
              JOIN cours c ON c.id_cours = s.id_cours
              JOIN salle sa ON sa.id_salle = s.id_salle
-             WHERE et.id_pers = ?
+             WHERE et.id_pers = ? AND em.id_emploi = ?
              ORDER BY s.date_seance, s.heure_debut",
-            [$pers]
+            [$pers, $emploi['id_emploi']]
         );
     }
 
@@ -79,7 +85,8 @@ final class EspaceEtudiant
                                   AND em.id_filiere = et.id_filiere
                                   AND em.statut = 'PUBLIE'
              JOIN semestre sm ON sm.id_semestre = em.id_semestre
-                              AND sm.numero = et.numero_semestre
+                              AND CEIL(sm.numero / 2) = et.niveau
+             JOIN annee_acad aa ON aa.id_annee = sm.id_annee AND aa.est_courante = 1
              JOIN seance s ON s.id_emploi = em.id_emploi
              JOIN cours c ON c.id_cours = s.id_cours
              WHERE et.id_pers = ?

@@ -18,7 +18,7 @@ final class Personne
             array_push($p, $like, $like, $like, $like);
         }
         if ($type === 'etudiant') {
-            foreach (['id_formation', 'id_filiere', 'numero_semestre'] as $k) {
+            foreach (['id_formation', 'id_filiere', 'niveau'] as $k) {
                 if (($f[$k] ?? '') !== '') {
                     $w[] = "et.$k = ?";
                     $p[] = (int) $f[$k];
@@ -49,7 +49,7 @@ final class Personne
                     WHERE $w ORDER BY p.nom, p.prenom LIMIT $limite OFFSET $decalage";
         } else {
             $sql = "SELECT p.id_pers AS id, p.matricule, CONCAT(p.nom, ' ', p.prenom) AS nom, p.email, p.phone,
-                           fo.libelle_formation, fi.libelle_filiere, et.numero_semestre, u.login, u.est_actif
+                           fo.libelle_formation, fi.libelle_filiere, et.niveau, u.login, u.est_actif
                     FROM personne p JOIN etudiant et ON et.id_pers = p.id_pers
                     JOIN formation fo ON fo.id_formation = et.id_formation
                     JOIN filiere fi ON fi.id_filiere = et.id_filiere
@@ -63,7 +63,7 @@ final class Personne
     {
         $profil = $type === 'enseignant'
             ? 'e.specialite, e.grade FROM personne p JOIN enseignant e ON e.id_pers = p.id_pers'
-            : 'et.id_formation, et.id_filiere, et.numero_semestre FROM personne p JOIN etudiant et ON et.id_pers = p.id_pers';
+            : 'et.id_formation, et.id_filiere, et.niveau FROM personne p JOIN etudiant et ON et.id_pers = p.id_pers';
         return Database::row("SELECT p.id_pers AS id, p.matricule, p.nom, p.prenom, p.phone, p.email, $profil WHERE p.id_pers = ?", [$id]);
     }
 
@@ -121,9 +121,9 @@ final class Personne
             $pdo->prepare($sql)->execute([$d['specialite'], $d['grade'], $id]);
         } else {
             $sql = $creation
-                ? 'INSERT INTO etudiant (id_formation, id_filiere, numero_semestre, id_pers) VALUES (?, ?, ?, ?)'
-                : 'UPDATE etudiant SET id_formation = ?, id_filiere = ?, numero_semestre = ? WHERE id_pers = ?';
-            $pdo->prepare($sql)->execute([$d['id_formation'], $d['id_filiere'], $d['numero_semestre'], $id]);
+                ? 'INSERT INTO etudiant (id_formation, id_filiere, niveau, id_pers) VALUES (?, ?, ?, ?)'
+                : 'UPDATE etudiant SET id_formation = ?, id_filiere = ?, niveau = ? WHERE id_pers = ?';
+            $pdo->prepare($sql)->execute([$d['id_formation'], $d['id_filiere'], $d['niveau'], $id]);
         }
     }
 
