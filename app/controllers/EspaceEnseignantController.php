@@ -148,10 +148,27 @@ final class EspaceEnseignantController extends BaseController
         ), 'id_utilisateur');
         $p = Database::row('SELECT prenom, nom FROM personne WHERE id_pers = ?', [$this->pers()]);
         $titre = 'Signalement de ' . trim(($p['prenom'] ?? '') . ' ' . ($p['nom'] ?? ''));
-        \App\Models\Notification::notifier($responsables, 'INFO', $titre, $objet . ' : ' . $description);
-        // Message court (le SMS est payant) ; le détail reste dans la cloche
+        // Détail de la séance concernée (elle se répète chaque semaine : on donne le jour, pas la date)
+        $detail = 'Aucune séance précisée';
+        if ($seance !== null) {
+            $s = Database::row(
+                'SELECT s.date_seance, s.heure_debut, s.heure_fin, c.libelle_cours
+                 FROM seance s JOIN cours c ON c.id_cours = s.id_cours WHERE s.id_seance = ?',
+                [$seance]
+            );
+            if ($s) {
+                $jour = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'][(int) date('N', strtotime($s['date_seance'])) - 1];
+                $detail = $s['libelle_cours'] . ', le ' . $jour . ' de ' . substr($s['heure_debut'], 0, 5) . ' à ' . substr($s['heure_fin'], 0, 5);
+            }
+        }
+        $lien = 'responsable/signalements/' . $id;
+        \App\Models\Notification::notifier($responsables, 'INFO', $titre, "Objet : $objet. Séance : $detail.", null, $lien);
+        // E-mail complet
         \App\Models\Envoi::diffuser('signalement', $responsables, $titre,
-            "EDT : $titre. Objet : $objet. Connectez-vous pour lire le détail : " . \App\Models\Envoi::url('login'));
+            "Bonjour {prenom},\n\n$titre.\n\nObjet : $objet\nSéance : $detail\n\nMessage :\n$description\n\nVoir le détail : " . \App\Models\Envoi::url($lien) . "\n\n - EDT Universitaire");
+        // SMS court (payant)
+        \App\Models\Envoi::diffuser('signalement_sms', $responsables, $titre,
+            "EDT : $titre. Objet : $objet. Détail : " . \App\Models\Envoi::url($lien));
         Logger::log('SIGNALEMENT_ENSEIGNANT','signalement_enseignant',$id);
         Session::flash('success','Votre signalement a été enregistré.');
         redirect('enseignant/signalements');

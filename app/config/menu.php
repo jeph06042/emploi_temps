@@ -36,6 +36,7 @@ return [
         'Consultation',
         ['Disponibilités',         'fa-user-clock',        'responsable/disponibilites', true, 4],
         ['Notifications',          'fa-bell',              'responsable/notifications', true, 7],
+        ['Signalements',           'fa-triangle-exclamation', 'responsable/signalements', true, 7],
         ['Cours',                  'fa-book-open',         'responsable/cours', true, 4],
         ['Salles et capacités',    'fa-door-open',         'responsable/salles', true, 4],
         ['Formations & filières',  'fa-sitemap',           'responsable/structure', true, 4],
