@@ -29,10 +29,10 @@ try {
     );
 
     $notifications ??= \App\Config\Database::all(
-        'SELECT titre, message, est_lue, date_creation FROM notification WHERE id_utilisateur = ? ORDER BY date_creation DESC LIMIT 5',
+        'SELECT id_notification, titre, message, lien, est_lue, date_creation FROM notification WHERE id_utilisateur = ? AND supprimee_le IS NULL ORDER BY date_creation DESC LIMIT 5',
         [$idUtil]
     );
-    $nonLues ??= (int) \App\Config\Database::val('SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0', [$idUtil]);
+    $nonLues ??= (int) \App\Config\Database::val('SELECT COUNT(*) FROM notification WHERE id_utilisateur = ? AND est_lue = 0 AND supprimee_le IS NULL', [$idUtil]);
 } catch (\Throwable $e) {
     $profil ??= ['prenom' => '', 'nom' => '', 'libelle_formation' => '', 'libelle_filiere' => '', 'niveau' => 0];
     $emploi ??= null;
@@ -91,6 +91,14 @@ $nbCours    = count($seances ? array_unique(array_column($seances, 'code_cours')
             <p><?= e($n['message']) ?></p>
             <time><?= e(date('d/m/Y H:i', strtotime($n['date_creation']))) ?></time>
           </div>
+          <?php if (!empty($n['lien'])): ?>
+            <div class="ui-notif-act">
+              <form method="post" action="<?= e(url('etudiant/notifications/' . (int) $n['id_notification'] . '/ouvrir')) ?>">
+                <?= \App\Helpers\Csrf::field() ?>
+                <button type="submit" class="ui-btn sm">Consulter <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+              </form>
+            </div>
+          <?php endif; ?>
         </li>
       <?php endforeach; ?>
     </ul>

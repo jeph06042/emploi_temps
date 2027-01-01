@@ -139,9 +139,6 @@ return static function (Router $r): void {
     $r->get('/etudiant/dashboard', [EspaceEtudiantController::class, 'dashboard'], $etudiant);
     $r->get('/etudiant/emploi', [EspaceEtudiantController::class, 'emploi'], $etudiant);
     $r->get('/etudiant/cours', [EspaceEtudiantController::class, 'cours'], $etudiant);
-    $r->get('/etudiant/notifications', [EspaceEtudiantController::class, 'notifications'], $etudiant);
-    $r->post('/etudiant/notifications/{id}/lire', [EspaceEtudiantController::class, 'lireNotification'], $etudiant);
-    $r->post('/etudiant/notifications/lire-tout', [EspaceEtudiantController::class, 'toutLire'], $etudiant);
 
         // ----- Notifications (module 7) : mêmes écrans dans les quatre espaces -----
     foreach (['etudiant' => ['ETUDIANT'], 'enseignant' => ['ENSEIGNANT', 'RESPONSABLE'], 'responsable' => ['RESPONSABLE'], 'admin' => ['ADMIN'], 'directeur' => ['DIRECTEUR']] as $espace => $roles) {
