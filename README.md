@@ -65,15 +65,6 @@ Ouvrir http://localhost:8000. Sous XAMPP/WAMP, placer le dossier dans htdocs pui
 
 Comptes de démonstration
 
-Mot de passe : Demo@2026! (en local uniquement : changer ou supprimer ces comptes avant toute mise en ligne).
-
-Identifiant 	Rôles 	Remarque
-admin 	ADMIN 	Change son mot de passe à la première connexion
-resp.demo 	ENSEIGNANT, RESPONSABLE
-ens.demo 	ENSEIGNANT
-etu.demo 	ETUDIANT 	Génie Logiciel, semestre 5
-etu.grt 	ETUDIANT 	Génie Réseaux et Télécoms, semestre 5
-etu.inactif 	ETUDIANT 	Compte désactivé
 
 Aucun compte Directeur n’est inclus dans les données de démonstration.
 
