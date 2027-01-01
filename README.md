@@ -40,6 +40,11 @@ mysql -u root -p emploi_temps < database/module_5.sql
 mysql -u root -p emploi_temps < database/migration_disponibilites.sql
 mysql -u root -p emploi_temps < database/migration_module7b.sql
 mysql -u root -p emploi_temps < database/migration_directeur.sql
+mysql -u root -p emploi_temps < database/compte_directeur.sql
+mysql -u root -p emploi_temps < database/migration_archivage_dispo.sql
+mysql -u root -p emploi_temps < database/migration_sms.sql
+mysql -u root -p emploi_temps < database/migration_suppression_notifications.sql
+mysql -u root -p emploi_temps < database/migration_niveau.sql
 
 Sous PowerShell, l’opérateur < n’est pas disponible : utiliser l’invite de commandes (cmd).
 

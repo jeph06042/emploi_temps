@@ -79,15 +79,23 @@ try {
       <p class="ui-sub">Épuisé = heures des périodes publiées (déduites dès la publication) · Effectué = heures déjà écoulées · Restant = à programmer sur les prochaines périodes.</p>
     </div>
   </div>
+  <?php $listeFilieres = array_values(array_unique(array_diff(array_column($volumes, 'filiere'), ['—']))); ?>
+  <div id="filtreVolumes" style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem">
+    <button type="button" class="ui-btn sm" data-filiere="" aria-pressed="true">Toutes</button>
+    <?php foreach ($listeFilieres as $f): ?>
+      <button type="button" class="ui-btn sm ghost" data-filiere="<?= e($f) ?>" aria-pressed="false"><?= e($f) ?></button>
+    <?php endforeach; ?>
+  </div>
   <div class="scroll-thin" style="overflow-x:auto;max-height:28rem">
     <table style="width:100%;border-collapse:collapse;font-size:.85rem">
       <thead><tr style="text-align:center">
-        <th style="text-align:left;padding:.4rem">Cours</th><th>S</th><th>Volume</th><th>Épuisé</th><th>Effectué</th><th>Restant</th>
+        <th style="text-align:left;padding:.4rem">Cours</th><th>Filière</th><th>S</th><th>Volume</th><th>Épuisé</th><th>Effectué</th><th>Restant</th>
       </tr></thead>
       <tbody>
       <?php foreach ($volumes as $v): ?>
-        <tr style="border-top:1px solid rgba(148,163,184,.3);text-align:center">
-          <td style="text-align:left;padding:.4rem"><strong><?= e($v['code']) ?></strong> · <?= e($v['libelle']) ?></td>
+        <tr data-filiere="<?= e($v['filiere']) ?>" style="border-top:1px solid rgba(148,163,184,.3);text-align:center">
+          <td style="text-align:left;padding:.4rem"><strong style="white-space:nowrap"><?= e($v['code']) ?></strong> · <?= e($v['libelle']) ?></td>
+          <td><?= e($v['filiere']) ?></td>
           <td>S<?= (int) $v['semestre'] ?></td>
           <td><?= e(\App\Helpers\Duree::format($v['volume'])) ?></td>
           <td><?= e(\App\Helpers\Duree::format($v['epuise'])) ?></td>
@@ -95,11 +103,29 @@ try {
           <td style="font-weight:700"><?= e(\App\Helpers\Duree::format($v['restant'])) ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$volumes): ?><tr><td colspan="6" class="ui-empty">Aucun cours.</td></tr><?php endif; ?>
+      <?php if (!$volumes): ?><tr><td colspan="7" class="ui-empty">Aucun cours.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>
 </section>
+
+<script>
+(function () {
+  var boutons = document.querySelectorAll('#filtreVolumes button');
+  boutons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var choix = b.dataset.filiere;
+      boutons.forEach(function (x) {
+        x.classList.toggle('ghost', x !== b);
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      document.querySelectorAll('tr[data-filiere]').forEach(function (l) {
+        l.hidden = choix !== '' && l.dataset.filiere !== choix;
+      });
+    });
+  });
+})();
+</script>
 
 <h3 class="ui-section-title ui-reveal" style="--i:3">Analyses</h3>
 

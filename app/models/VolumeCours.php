@@ -123,21 +123,23 @@ final class VolumeCours
                 $duree * self::occurrences($jour, $r['date_debut'], min($r['date_fin'], $aujourdhui)),
             ];
         }
+        // Une ligne par cours ET par filière : un cours commun garde un compteur pour chacune.
         $filieres = [];
-        foreach (Database::all('SELECT id_cours, id_filiere FROM cours_filiere') as $l) {
-            $filieres[(int) $l['id_cours']][] = (int) $l['id_filiere'];
+        foreach (Database::all(
+            'SELECT cf.id_cours, fi.id_filiere, fi.libelle_filiere
+             FROM cours_filiere cf JOIN filiere fi ON fi.id_filiere = cf.id_filiere ORDER BY fi.id_filiere'
+        ) as $l) {
+            $filieres[(int) $l['id_cours']][(int) $l['id_filiere']] = strtr($l['libelle_filiere'], ['Génie Logiciel' => 'GLO', 'Génie Réseaux et Télécommunications' => 'GRT']);
         }
         $out = [];
         foreach ($cours as $c) {
-            $totaux = [];
-            foreach ($filieres[(int) $c['id_cours']] ?? [] as $idFiliere) {
-                $seances = $par[(int) $c['id_cours']][$idFiliere] ?? [];
-                $totaux[] = [array_sum(array_column($seances, 0)), array_sum(array_column($seances, 1))];
-            }
-            [$epuise, $effectue] = $totaux ? min($totaux) : [0, 0];
             $volume = (int) $c['volume_hre'] * 3600;
-            $out[] = ['code' => $c['code_cours'], 'libelle' => $c['libelle_cours'], 'semestre' => (int) $c['numero_semestre'],
-                      'volume' => $volume, 'epuise' => $epuise, 'effectue' => $effectue, 'restant' => max(0, $volume - $epuise)];
+            foreach ($filieres[(int) $c['id_cours']] ?? [0 => '—'] as $idFiliere => $filiere) {
+                $seances = $par[(int) $c['id_cours']][$idFiliere] ?? [];
+                $epuise = array_sum(array_column($seances, 0));
+                $out[] = ['code' => $c['code_cours'], 'libelle' => $c['libelle_cours'], 'filiere' => $filiere, 'semestre' => (int) $c['numero_semestre'],
+                          'volume' => $volume, 'epuise' => $epuise, 'effectue' => array_sum(array_column($seances, 1)), 'restant' => max(0, $volume - $epuise)];
+            }
         }
         return $out;
     }
