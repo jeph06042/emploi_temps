@@ -26,7 +26,7 @@ $signe = $e['statut'] === 'PUBLIE' && ($validation['statut'] ?? '') === 'publie'
 $peutSoumettre = $estBrouillon && !$enAttente && (int) ($bilan['programmes'] ?? 0) > 0;
 if ($enAttente) { $statut = 'En attente de signature'; }
 if ($rejete) { $statut = 'Rejeté'; }
-$annee = date('Y', strtotime($e['date_debut']));
+$annee = preg_match('/(\d{4})\s*$/', (string) ($e['libelle_annee'] ?? ''), $m) ? $m[1] : date('Y'); // « 2026/2027 » => 2027
 $sigleDepart = $e['sigle_depart'] ?? 'GIT';
 
 // Logos : à déposer dans public/assets/images/

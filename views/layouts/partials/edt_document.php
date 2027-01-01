@@ -230,7 +230,8 @@ $logoDroite = url('assets/images/logo-enspd.png');
         $bilan = $element['bilan'];
         ['validation' => $v, 'sceaux' => $sceaux] = \App\Models\Validation::pourVue((int) $e['id']);
         $lienVerif = $sceaux ? url('verifier') . '?code=' . $v['code_verif'] : null;
-        $annee = date('Y', strtotime($e['date_debut']));
+        // Année de la REF = seconde année de l'année académique (« 2026/2027 » => 2027), elle avance donc toute seule
+        $annee = preg_match('/(\d{4})\s*$/', (string) $e['libelle_annee'], $m) ? $m[1] : date('Y');
         $sigleDepart = $e['sigle_depart'] ?? 'GIT';
     ?>
     <article>

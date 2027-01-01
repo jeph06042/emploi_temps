@@ -28,6 +28,7 @@ return [
         'canaux' => [
             'demande_dispo' => ['EMAIL', 'WHATSAPP', 'SMS'],   // responsable -> enseignants
             'reponse_dispo' => ['EMAIL', 'WHATSAPP', 'SMS'],   // enseignant -> responsable
+            'signalement'   => ['EMAIL', 'SMS'],              // enseignant -> responsables (empêchement)
             'publication'   => ['EMAIL', 'WHATSAPP', 'SMS'],   // étudiants et enseignants intervenants
             'journal'       => ['EMAIL'],               // administrateur (résumé des nouvelles lignes du journal)
             'rejet'         => ['EMAIL', 'SMS'],              // directeur -> responsable (rejet d\'un emploi du temps)

@@ -46,17 +46,14 @@ $chartSrc = $chartLocal ? url('assets/vendor/chartjs/chart.umd.min.js') : 'https
   <a class="ui-action primary" href="<?= e(url('responsable/emplois/nouveau')) ?>">
     <span class="ui-badge"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i></span>
     <span><strong>Nouvel emploi du temps</strong><span class="t">Créer un brouillon</span></span>
-    <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
   </a>
   <a class="ui-action" href="<?= e(url('responsable/emplois')) ?>">
     <span class="ui-badge"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
     <span><strong>Voir les emplois du temps</strong><span class="t">Ouvrir, publier, archiver</span></span>
-    <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
   </a>
   <a class="ui-action" href="<?= e(url('responsable/disponibilites')) ?>">
     <span class="ui-badge green"><i class="fa-solid fa-user-clock" aria-hidden="true"></i></span>
     <span><strong>Disponibilités</strong><span class="t">Collecter auprès des enseignants</span></span>
-    <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
   </a>
 </div>
 

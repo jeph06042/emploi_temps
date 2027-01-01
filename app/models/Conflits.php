@@ -133,20 +133,26 @@ final class Conflits
 
         $jour = self::JOURS[(int) (new \DateTimeImmutable($c['date']))->format('N') - 1];
         $dispos = Database::all('SELECT type_dispo, heure_debut, heure_fin, commentaire FROM dispo_active WHERE id_pers = ? AND jour = ?', [$idPers, $jour]);
-        $aDispo = false;
+        $indispo = false;
         $couvert = false;
+        // On compare en HH:MM : la saisie donne « 07:30 », la base « 07:30:00 »
+        $debut = substr($c['debut'], 0, 5);
+        $fin   = substr($c['fin'], 0, 5);
         foreach ($dispos as $d) {
-            if ($d['type_dispo'] === 'INDISPONIBLE' && $d['heure_debut'] < $c['fin'] && $d['heure_fin'] > $c['debut']) {
+            $dDebut = substr($d['heure_debut'], 0, 5);
+            $dFin   = substr($d['heure_fin'], 0, 5);
+            if ($d['type_dispo'] === 'INDISPONIBLE' && $dDebut < $fin && $dFin > $debut) {
+                $indispo = true;
                 $m[] = self::msg(self::ERREUR, 'INDISPONIBLE', "$nom est indisponible le " . strtolower($jour) . ' de ' . Duree::heure($d['heure_debut']) . ' à ' . Duree::heure($d['heure_fin'])
                     . ($d['commentaire'] ? ' (' . $d['commentaire'] . ')' : '') . '.', 'INDISPO-' . $idPers . '-' . $c['date'] . '-' . $c['debut']);
             }
             if ($d['type_dispo'] === 'DISPONIBLE') {
-                $aDispo = true;
-                $couvert = $couvert || ($d['heure_debut'] <= $c['debut'] && $d['heure_fin'] >= $c['fin']);
+                $couvert = $couvert || ($dDebut <= $debut && $dFin >= $fin);
             }
         }
-        if ($aDispo && !$couvert) {
-            $m[] = self::msg(self::AVERTISSEMENT, 'HORS_DISPO', "$nom a déclaré des disponibilités le " . strtolower($jour) . ' mais pas sur ce créneau.', 'HDISPO-' . $idPers . '-' . $c['date'] . '-' . $c['debut']);
+        // Règle : aucune programmation sans disponibilité déclarée sur le créneau
+        if (!$couvert && !$indispo) {
+            $m[] = self::msg(self::ERREUR, 'SANS_DISPO', "$nom n'a pas déclaré de disponibilité le " . strtolower($jour) . ' sur ce créneau. Lancez d\'abord une demande dans « Disponibilités ».', 'SDISPO-' . $idPers . '-' . $c['date'] . '-' . $c['debut']);
         }
 
         $titulaires = self::titulaires($c['id_cours']);

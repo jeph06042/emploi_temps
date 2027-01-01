@@ -138,6 +138,20 @@ final class EspaceEnseignantController extends BaseController
         }
         if ($erreurs) $this->retour('enseignant/signalements',$erreurs);
         $id=EspaceEnseignant::signaler($this->pers(),$seance,$objet,$description);
+        // Prévient chaque responsable pédagogique actif : cloche + e-mail + SMS
+        $responsables = array_column(Database::all(
+            "SELECT DISTINCT u.id_utilisateur
+             FROM utilisateur u
+             JOIN utilisateur_role ur ON ur.id_utilisateur = u.id_utilisateur
+             JOIN role r ON r.id_role = ur.id_role AND r.code = 'RESPONSABLE'
+             WHERE u.est_actif = 1"
+        ), 'id_utilisateur');
+        $p = Database::row('SELECT prenom, nom FROM personne WHERE id_pers = ?', [$this->pers()]);
+        $titre = 'Signalement de ' . trim(($p['prenom'] ?? '') . ' ' . ($p['nom'] ?? ''));
+        \App\Models\Notification::notifier($responsables, 'INFO', $titre, $objet . ' : ' . $description);
+        // Message court (le SMS est payant) ; le détail reste dans la cloche
+        \App\Models\Envoi::diffuser('signalement', $responsables, $titre,
+            "EDT : $titre. Objet : $objet. Connectez-vous pour lire le détail : " . \App\Models\Envoi::url('login'));
         Logger::log('SIGNALEMENT_ENSEIGNANT','signalement_enseignant',$id);
         Session::flash('success','Votre signalement a été enregistré.');
         redirect('enseignant/signalements');
