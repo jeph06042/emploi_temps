@@ -183,18 +183,5 @@ $stats['seances'] = count($seances);
         <p><a class="ui-link" href="<?= e(url('enseignant/disponibilites')) ?>">Déclarer mes disponibilités</a></p>
       <?php endif; ?>
     </section>
-
-    <section class="ui-card">
-      <div class="ui-head"><div><h3 class="ui-title">Notifications</h3></div><a class="ui-link" href="<?= e(url('enseignant/notifications')) ?>">Tout voir</a></div>
-      <?php if (!$notifs): ?>
-        <div class="ed-list"><p>Aucune notification.</p></div>
-      <?php else: ?>
-        <ul class="ed-list">
-          <?php foreach ($notifs as $x): ?>
-            <li class="<?= $x['est_lue'] ? '' : 'new' ?>"><?= e($x['titre']) ?><p><?= e(date('d/m/Y H:i', strtotime($x['date_creation']))) ?></p></li>
-          <?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
-    </section>
   </div>
 </div>

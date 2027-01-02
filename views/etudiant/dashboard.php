@@ -172,35 +172,3 @@ foreach ($seances as $s) {
     </section>
   </div>
 </div>
-
-<section class="ui-card" data-reveal style="--i:3">
-  <div class="ui-head">
-    <span class="ui-badge gold"><i class="fa-regular fa-bell" aria-hidden="true"></i></span>
-    <div><h3 class="ui-title">Dernières notifications</h3></div>
-    <a class="ui-link" href="<?= e(url('etudiant/notifications')) ?>">Tout voir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-  </div>
-  <?php if (!$notifications): ?>
-    <div class="ui-void"><span class="ic"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i></span><strong>Rien à signaler</strong>Vous n'avez aucune notification pour le moment.</div>
-  <?php else: ?>
-    <ul class="ui-feed">
-      <?php foreach ($notifications as $n): ?>
-        <li class="ui-notif <?= !$n['est_lue'] ? 'unread' : '' ?>">
-          <span class="ic <?= !$n['est_lue'] ? 'gold' : 'slate' ?>"><i class="fa-solid <?= !$n['est_lue'] ? 'fa-bell' : 'fa-envelope-open' ?>" aria-hidden="true"></i></span>
-          <div class="ui-notif-body">
-            <p class="ttl" style="margin:0"><?= e($n['titre']) ?> <?php if (!$n['est_lue']): ?><span class="ui-pill wait" style="margin-left:.35rem">Nouveau</span><?php endif; ?></p>
-            <p><?= e($n['message']) ?></p>
-            <time><?= e(date('d/m/Y H:i', strtotime($n['date_creation']))) ?></time>
-          </div>
-          <?php if (!empty($n['lien'])): ?>
-            <div class="ui-notif-act">
-              <form method="post" action="<?= e(url('etudiant/notifications/' . (int) $n['id_notification'] . '/ouvrir')) ?>">
-                <?= \App\Helpers\Csrf::field() ?>
-                <button type="submit" class="ui-btn sm">Consulter <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-              </form>
-            </div>
-          <?php endif; ?>
-        </li>
-      <?php endforeach; ?>
-    </ul>
-  <?php endif; ?>
-</section>
